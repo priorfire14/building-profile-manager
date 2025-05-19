@@ -55,7 +55,7 @@ export async function generateExcelReport(buildingId: number) {
       ];
       
       // Add AHU data
-      data.equipmentSystems.airHandlingUnits.forEach(ahu => {
+      data.equipmentSystems.airHandlingUnits.forEach((ahu: any) => {
         ahuWorksheet.addRow({
           ahuId: ahu.ahuId || 'N/A',
           manufacturer: ahu.manufacturer || 'N/A',
@@ -89,7 +89,7 @@ export async function generateExcelReport(buildingId: number) {
       ];
       
       // Add pump data
-      data.equipmentSystems.pumps.forEach(pump => {
+      data.equipmentSystems.pumps.forEach((pump: any) => {
         pumpWorksheet.addRow({
           pumpId: pump.pumpId || 'N/A',
           type: pump.type || 'N/A',
@@ -116,7 +116,7 @@ export async function generateExcelReport(buildingId: number) {
       ];
       
       // Add cooling system data
-      data.equipmentSystems.coolingSystems.forEach(system => {
+      data.equipmentSystems.coolingSystems.forEach((system: any) => {
         coolingWorksheet.addRow({
           equipmentId: system.equipmentId || 'N/A',
           type: system.type || 'N/A',
@@ -140,7 +140,7 @@ export async function generateExcelReport(buildingId: number) {
       ];
       
       // Add heating system data
-      data.equipmentSystems.heatingSystems.forEach(system => {
+      data.equipmentSystems.heatingSystems.forEach((system: any) => {
         heatingWorksheet.addRow({
           equipmentId: system.equipmentId || 'N/A',
           controlType: system.controlType || 'N/A',
@@ -165,7 +165,7 @@ export async function generateExcelReport(buildingId: number) {
       ];
       
       // Add zone control data
-      data.equipmentSystems.zoneControls.forEach(zone => {
+      data.equipmentSystems.zoneControls.forEach((zone: any) => {
         zoneWorksheet.addRow({
           vavId: zone.vavId || 'N/A',
           controlType: zone.controlType || 'N/A',
