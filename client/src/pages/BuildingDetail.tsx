@@ -1,0 +1,261 @@
+import { useState } from "react";
+import { useRoute, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { 
+  ArrowLeft, 
+  Edit, 
+  FileDown, 
+  Printer,
+  Building
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Building as BuildingType } from "@shared/schema";
+import { generateExcelReport } from "@/lib/excel";
+import AhuDetail from "@/components/building/AhuDetail";
+import PumpDetail from "@/components/building/PumpDetail";
+import CoolingDetail from "@/components/building/CoolingDetail";
+import HeatingDetail from "@/components/building/HeatingDetail";
+import ZoneControlDetail from "@/components/building/ZoneControlDetail";
+import EnergyUsageDetail from "@/components/building/EnergyUsageDetail";
+import MaintenanceDetail from "@/components/building/MaintenanceDetail";
+
+const BuildingDetail = () => {
+  const [, setLocation] = useLocation();
+  const [, params] = useRoute("/buildings/:id");
+  const [activeTab, setActiveTab] = useState("air-handling-units");
+  
+  const buildingId = params?.id ? parseInt(params.id) : 0;
+  
+  const { data: building, isLoading, error } = useQuery<BuildingType>({
+    queryKey: [`/api/buildings/${buildingId}`],
+    enabled: buildingId > 0
+  });
+  
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            className="mr-4 text-primary-500 hover:text-primary-700"
+            onClick={() => setLocation("/")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <Skeleton className="h-8 w-64" />
+        </div>
+        
+        <div className="bg-white shadow rounded-lg mb-8 overflow-hidden border border-neutral-100">
+          <Skeleton className="h-48 w-full" />
+        </div>
+        
+        <Skeleton className="h-12 w-full mb-4" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+  
+  if (error || !building) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            className="mr-4 text-primary-500 hover:text-primary-700"
+            onClick={() => setLocation("/")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h2 className="text-2xl font-bold text-neutral-900">Error</h2>
+        </div>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-red-500">
+              {error ? (error as Error).message : "Building not found"}
+            </p>
+            <Button 
+              className="mt-4"
+              onClick={() => setLocation("/")}
+            >
+              Return to Dashboard
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  
+  const handleEdit = () => {
+    setLocation(`/buildings/${buildingId}/edit`);
+  };
+  
+  const handleExport = async () => {
+    try {
+      await generateExcelReport(buildingId);
+    } catch (error) {
+      console.error("Error exporting building:", error);
+    }
+  };
+  
+  const getStatusBadgeClass = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'complete':
+        return 'bg-green-100 text-green-800';
+      case 'in progress':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'incomplete':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-neutral-100 text-neutral-800';
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center mb-6">
+        <Button 
+          variant="ghost" 
+          className="mr-4 text-primary-500 hover:text-primary-700"
+          onClick={() => setLocation("/")}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <h2 className="text-2xl font-bold text-neutral-900">{building.name}</h2>
+        {building.status && (
+          <Badge className={`ml-4 ${getStatusBadgeClass(building.status)}`}>
+            {building.status}
+          </Badge>
+        )}
+      </div>
+
+      {/* Building Summary */}
+      <Card className="mb-8">
+        <div className="md:flex">
+          <div className="md:flex-shrink-0">
+            <img 
+              className="h-48 w-full object-cover md:w-48" 
+              src={building.buildingPhoto || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=300'} 
+              alt={building.name}
+            />
+          </div>
+          <div className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <h3 className="text-sm font-medium text-neutral-500">Building Code</h3>
+                <p className="mt-1 text-lg font-semibold text-neutral-900">{building.code}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-neutral-500">Building Type</h3>
+                <p className="mt-1 text-lg font-semibold text-neutral-900">{building.type}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-neutral-500">Year Built</h3>
+                <p className="mt-1 text-lg font-semibold text-neutral-900">{building.yearBuilt || 'N/A'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-neutral-500">Square Footage</h3>
+                <p className="mt-1 text-lg font-semibold text-neutral-900">
+                  {building.squareFootage ? `${building.squareFootage.toLocaleString()} sq.ft` : 'N/A'}
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-neutral-500">Number of Floors</h3>
+                <p className="mt-1 text-lg font-semibold text-neutral-900">{building.floors || 'N/A'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-neutral-500">Operating Hours</h3>
+                <p className="mt-1 text-lg font-semibold text-neutral-900">
+                  {building.operatingHoursStart && building.operatingHoursEnd ? 
+                    `${building.operatingHoursStart} - ${building.operatingHoursEnd}` : 
+                    'N/A'}
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-4">
+              <Button 
+                className="bg-primary-500 hover:bg-primary-600"
+                onClick={handleEdit}
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Profile
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={handleExport}
+              >
+                <FileDown className="h-4 w-4 mr-2" />
+                Export to Excel
+              </Button>
+              <Button variant="outline">
+                <Printer className="h-4 w-4 mr-2" />
+                Print Report
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Equipment Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
+        <TabsList className="mb-4 border-b border-neutral-200 w-full h-auto flex overflow-x-auto">
+          <TabsTrigger value="air-handling-units" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Air Handling Units
+          </TabsTrigger>
+          <TabsTrigger value="pump-systems" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Pump Systems
+          </TabsTrigger>
+          <TabsTrigger value="cooling-systems" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Cooling Systems
+          </TabsTrigger>
+          <TabsTrigger value="heating-systems" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Heating Systems
+          </TabsTrigger>
+          <TabsTrigger value="zone-controls" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Zone Controls
+          </TabsTrigger>
+          <TabsTrigger value="energy-usage" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Energy Usage
+          </TabsTrigger>
+          <TabsTrigger value="maintenance" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Maintenance
+          </TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="air-handling-units" className="mt-0">
+          <AhuDetail buildingId={buildingId} />
+        </TabsContent>
+        
+        <TabsContent value="pump-systems" className="mt-0">
+          <PumpDetail buildingId={buildingId} />
+        </TabsContent>
+        
+        <TabsContent value="cooling-systems" className="mt-0">
+          <CoolingDetail buildingId={buildingId} />
+        </TabsContent>
+        
+        <TabsContent value="heating-systems" className="mt-0">
+          <HeatingDetail buildingId={buildingId} />
+        </TabsContent>
+        
+        <TabsContent value="zone-controls" className="mt-0">
+          <ZoneControlDetail buildingId={buildingId} />
+        </TabsContent>
+        
+        <TabsContent value="energy-usage" className="mt-0">
+          <EnergyUsageDetail buildingId={buildingId} />
+        </TabsContent>
+        
+        <TabsContent value="maintenance" className="mt-0">
+          <MaintenanceDetail buildingId={buildingId} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default BuildingDetail;

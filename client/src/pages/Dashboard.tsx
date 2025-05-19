@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { Search, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import StatsOverview from "@/components/building/StatsOverview";
+import BuildingList from "@/components/building/BuildingList";
+import { Building } from "@shared/schema";
+
+const Dashboard = () => {
+  const [, setLocation] = useLocation();
+  const [searchQuery, setSearchQuery] = useState("");
+  
+  const { data: buildings, isLoading, error } = useQuery<Building[]>({
+    queryKey: ['/api/buildings'],
+  });
+  
+  // Filter buildings based on search query
+  const filteredBuildings = buildings?.filter(building => 
+    building.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    building.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    building.type.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  
+  const handleNewBuilding = () => {
+    setLocation("/buildings/new");
+  };
+  
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Dashboard Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold text-neutral-900">Building Profiles</h2>
+          <p className="mt-1 text-sm text-neutral-500">Manage your building profiles for energy savings analysis</p>
+        </div>
+        <div className="mt-4 md:mt-0 flex space-x-3">
+          <div className="relative">
+            <Input
+              type="text"
+              placeholder="Search buildings..."
+              className="pl-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Search className="h-5 w-5 text-neutral-400 absolute left-3 top-2.5" />
+          </div>
+          <Button
+            onClick={handleNewBuilding}
+            className="bg-primary-500 hover:bg-primary-600 text-white"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            New Building
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats Overview */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+        </div>
+      ) : (
+        <StatsOverview buildings={buildings || []} />
+      )}
+
+      {/* Building List */}
+      {isLoading ? (
+        <div className="bg-white shadow rounded-lg overflow-hidden border border-neutral-100">
+          <div className="px-4 py-5 sm:px-6 border-b border-neutral-200 bg-neutral-50">
+            <Skeleton className="h-6 w-1/3" />
+            <Skeleton className="h-4 w-1/2 mt-2" />
+          </div>
+          <div className="p-6 space-y-4">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        </div>
+      ) : error ? (
+        <div className="bg-white shadow rounded-lg p-6 border border-neutral-100">
+          <p className="text-red-500">Error loading buildings: {(error as Error).message}</p>
+        </div>
+      ) : (
+        <BuildingList buildings={filteredBuildings || []} />
+      )}
+    </div>
+  );
+};
+
+export default Dashboard;

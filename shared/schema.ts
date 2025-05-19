@@ -1,0 +1,233 @@
+import { pgTable, text, serial, integer, json, boolean, date, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Building schema
+export const buildings = pgTable("buildings", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  code: text("code").notNull(),
+  type: text("type").notNull(),
+  yearBuilt: integer("year_built"),
+  squareFootage: integer("square_footage"),
+  floors: integer("floors"),
+  operatingHoursStart: text("operating_hours_start"),
+  operatingHoursEnd: text("operating_hours_end"),
+  occupantDensity: text("occupant_density"),
+  buildingPhoto: text("building_photo"),
+  status: text("status").default("incomplete"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// AHU schema
+export const airHandlingUnits = pgTable("air_handling_units", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  ahuId: text("ahu_id").notNull(),
+  manufacturer: text("manufacturer"),
+  model: text("model"),
+  location: text("location"),
+  supplyFanHp: text("supply_fan_hp"),
+  returnFanHp: text("return_fan_hp"),
+  designCfm: text("design_cfm"),
+  actualCfm: text("actual_cfm"),
+  heatingCoilType: text("heating_coil_type"),
+  coolingCoilType: text("cooling_coil_type"),
+  coilCapacity: text("coil_capacity"),
+  filterType: text("filter_type"),
+  fanType: text("fan_type"),
+  fanControl: text("fan_control"),
+  systemType: text("system_type"),
+  economizer: boolean("economizer"),
+  mixedAirDampers: boolean("mixed_air_dampers"),
+  controlSequence: text("control_sequence"),
+  temperatureSetpoint: text("temperature_setpoint"),
+  humiditySetpoint: text("humidity_setpoint"),
+  areasServed: text("areas_served"),
+  image: text("image"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Pump schema
+export const pumps = pgTable("pumps", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  pumpId: text("pump_id").notNull(),
+  type: text("type"),
+  manufacturer: text("manufacturer"),
+  model: text("model"),
+  horsepower: text("horsepower"),
+  flowRate: text("flow_rate"),
+  controlType: text("control_type"),
+  operatingHours: text("operating_hours"),
+  image: text("image"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Cooling system schema
+export const coolingSystems = pgTable("cooling_systems", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  equipmentId: text("equipment_id").notNull(),
+  capacity: text("capacity"),
+  type: text("type"),
+  efficiencyRating: text("efficiency_rating"),
+  operatingHours: text("operating_hours"),
+  fanControl: text("fan_control"),
+  image: text("image"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Heating system schema
+export const heatingSystems = pgTable("heating_systems", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  equipmentId: text("equipment_id").notNull(),
+  capacity: text("capacity"),
+  fuelType: text("fuel_type"),
+  efficiency: text("efficiency"),
+  controlType: text("control_type"),
+  image: text("image"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Zone control schema
+export const zoneControls = pgTable("zone_controls", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  vavId: text("vav_id").notNull(),
+  maxCfm: text("max_cfm"),
+  minCfm: text("min_cfm"),
+  reheatCoil: boolean("reheat_coil"),
+  coilType: text("coil_type"),
+  controlType: text("control_type"),
+  occupancySensor: boolean("occupancy_sensor"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Energy usage schema
+export const energyUsage = pgTable("energy_usage", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  meteringPoints: text("metering_points"),
+  monthlyKwh: text("monthly_kwh"),
+  monthlyMmbtu: text("monthly_mmbtu"),
+  energyBaseline: text("energy_baseline"),
+  temperatureDataPoints: boolean("temperature_data_points"),
+  humidityDataPoints: boolean("humidity_data_points"),
+  pressureDataPoints: boolean("pressure_data_points"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Maintenance schema
+export const maintenance = pgTable("maintenance", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  maintenanceSchedule: json("maintenance_schedule"),
+  logs: json("logs"),
+  knownIssues: text("known_issues"),
+  retrofits: text("retrofits"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Users schema (for authentication)
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  name: text("name"),
+  email: text("email"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertBuildingSchema = createInsertSchema(buildings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAhuSchema = createInsertSchema(airHandlingUnits).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPumpSchema = createInsertSchema(pumps).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCoolingSystemSchema = createInsertSchema(coolingSystems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertHeatingSystemSchema = createInsertSchema(heatingSystems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertZoneControlSchema = createInsertSchema(zoneControls).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertEnergyUsageSchema = createInsertSchema(energyUsage).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertMaintenanceSchema = createInsertSchema(maintenance).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
+export type Building = typeof buildings.$inferSelect;
+export type InsertBuilding = z.infer<typeof insertBuildingSchema>;
+
+export type AirHandlingUnit = typeof airHandlingUnits.$inferSelect;
+export type InsertAirHandlingUnit = z.infer<typeof insertAhuSchema>;
+
+export type Pump = typeof pumps.$inferSelect;
+export type InsertPump = z.infer<typeof insertPumpSchema>;
+
+export type CoolingSystem = typeof coolingSystems.$inferSelect;
+export type InsertCoolingSystem = z.infer<typeof insertCoolingSystemSchema>;
+
+export type HeatingSystem = typeof heatingSystems.$inferSelect;
+export type InsertHeatingSystem = z.infer<typeof insertHeatingSystemSchema>;
+
+export type ZoneControl = typeof zoneControls.$inferSelect;
+export type InsertZoneControl = z.infer<typeof insertZoneControlSchema>;
+
+export type EnergyUsage = typeof energyUsage.$inferSelect;
+export type InsertEnergyUsage = z.infer<typeof insertEnergyUsageSchema>;
+
+export type Maintenance = typeof maintenance.$inferSelect;
+export type InsertMaintenance = z.infer<typeof insertMaintenanceSchema>;
+
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;

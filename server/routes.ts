@@ -1,0 +1,579 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { z } from "zod";
+import {
+  insertBuildingSchema,
+  insertAhuSchema,
+  insertPumpSchema,
+  insertCoolingSystemSchema,
+  insertHeatingSystemSchema,
+  insertZoneControlSchema,
+  insertEnergyUsageSchema,
+  insertMaintenanceSchema,
+  insertUserSchema
+} from "@shared/schema";
+
+// Helper function to validate request body
+function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new Error(`Validation failed: ${result.error.message}`);
+  }
+  return result.data;
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Building routes
+  app.get("/api/buildings", async (_req: Request, res: Response) => {
+    const buildings = await storage.getBuildings();
+    res.json(buildings);
+  });
+
+  app.get("/api/buildings/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const building = await storage.getBuilding(id);
+    if (!building) {
+      return res.status(404).json({ message: "Building not found" });
+    }
+    
+    res.json(building);
+  });
+
+  app.post("/api/buildings", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertBuildingSchema, req.body);
+      const building = await storage.createBuilding(data);
+      res.status(201).json(building);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/buildings/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    try {
+      const building = await storage.updateBuilding(id, req.body);
+      if (!building) {
+        return res.status(404).json({ message: "Building not found" });
+      }
+      
+      res.json(building);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/buildings/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const success = await storage.deleteBuilding(id);
+    if (!success) {
+      return res.status(404).json({ message: "Building not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // AHU routes
+  app.get("/api/buildings/:buildingId/ahus", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const ahus = await storage.getAhusByBuildingId(buildingId);
+    res.json(ahus);
+  });
+
+  app.get("/api/ahus/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid AHU ID" });
+    }
+    
+    const ahu = await storage.getAhu(id);
+    if (!ahu) {
+      return res.status(404).json({ message: "AHU not found" });
+    }
+    
+    res.json(ahu);
+  });
+
+  app.post("/api/ahus", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertAhuSchema, req.body);
+      const ahu = await storage.createAhu(data);
+      res.status(201).json(ahu);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/ahus/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid AHU ID" });
+    }
+    
+    try {
+      const ahu = await storage.updateAhu(id, req.body);
+      if (!ahu) {
+        return res.status(404).json({ message: "AHU not found" });
+      }
+      
+      res.json(ahu);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/ahus/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid AHU ID" });
+    }
+    
+    const success = await storage.deleteAhu(id);
+    if (!success) {
+      return res.status(404).json({ message: "AHU not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // Pump routes
+  app.get("/api/buildings/:buildingId/pumps", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const pumps = await storage.getPumpsByBuildingId(buildingId);
+    res.json(pumps);
+  });
+
+  app.get("/api/pumps/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid pump ID" });
+    }
+    
+    const pump = await storage.getPump(id);
+    if (!pump) {
+      return res.status(404).json({ message: "Pump not found" });
+    }
+    
+    res.json(pump);
+  });
+
+  app.post("/api/pumps", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertPumpSchema, req.body);
+      const pump = await storage.createPump(data);
+      res.status(201).json(pump);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/pumps/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid pump ID" });
+    }
+    
+    try {
+      const pump = await storage.updatePump(id, req.body);
+      if (!pump) {
+        return res.status(404).json({ message: "Pump not found" });
+      }
+      
+      res.json(pump);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/pumps/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid pump ID" });
+    }
+    
+    const success = await storage.deletePump(id);
+    if (!success) {
+      return res.status(404).json({ message: "Pump not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // Cooling system routes
+  app.get("/api/buildings/:buildingId/cooling-systems", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const systems = await storage.getCoolingSystemsByBuildingId(buildingId);
+    res.json(systems);
+  });
+
+  app.get("/api/cooling-systems/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid cooling system ID" });
+    }
+    
+    const system = await storage.getCoolingSystem(id);
+    if (!system) {
+      return res.status(404).json({ message: "Cooling system not found" });
+    }
+    
+    res.json(system);
+  });
+
+  app.post("/api/cooling-systems", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertCoolingSystemSchema, req.body);
+      const system = await storage.createCoolingSystem(data);
+      res.status(201).json(system);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/cooling-systems/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid cooling system ID" });
+    }
+    
+    try {
+      const system = await storage.updateCoolingSystem(id, req.body);
+      if (!system) {
+        return res.status(404).json({ message: "Cooling system not found" });
+      }
+      
+      res.json(system);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/cooling-systems/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid cooling system ID" });
+    }
+    
+    const success = await storage.deleteCoolingSystem(id);
+    if (!success) {
+      return res.status(404).json({ message: "Cooling system not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // Heating system routes
+  app.get("/api/buildings/:buildingId/heating-systems", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const systems = await storage.getHeatingSystemsByBuildingId(buildingId);
+    res.json(systems);
+  });
+
+  app.get("/api/heating-systems/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid heating system ID" });
+    }
+    
+    const system = await storage.getHeatingSystem(id);
+    if (!system) {
+      return res.status(404).json({ message: "Heating system not found" });
+    }
+    
+    res.json(system);
+  });
+
+  app.post("/api/heating-systems", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertHeatingSystemSchema, req.body);
+      const system = await storage.createHeatingSystem(data);
+      res.status(201).json(system);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/heating-systems/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid heating system ID" });
+    }
+    
+    try {
+      const system = await storage.updateHeatingSystem(id, req.body);
+      if (!system) {
+        return res.status(404).json({ message: "Heating system not found" });
+      }
+      
+      res.json(system);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/heating-systems/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid heating system ID" });
+    }
+    
+    const success = await storage.deleteHeatingSystem(id);
+    if (!success) {
+      return res.status(404).json({ message: "Heating system not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // Zone control routes
+  app.get("/api/buildings/:buildingId/zone-controls", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const zones = await storage.getZoneControlsByBuildingId(buildingId);
+    res.json(zones);
+  });
+
+  app.get("/api/zone-controls/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid zone control ID" });
+    }
+    
+    const zone = await storage.getZoneControl(id);
+    if (!zone) {
+      return res.status(404).json({ message: "Zone control not found" });
+    }
+    
+    res.json(zone);
+  });
+
+  app.post("/api/zone-controls", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertZoneControlSchema, req.body);
+      const zone = await storage.createZoneControl(data);
+      res.status(201).json(zone);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/zone-controls/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid zone control ID" });
+    }
+    
+    try {
+      const zone = await storage.updateZoneControl(id, req.body);
+      if (!zone) {
+        return res.status(404).json({ message: "Zone control not found" });
+      }
+      
+      res.json(zone);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/zone-controls/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid zone control ID" });
+    }
+    
+    const success = await storage.deleteZoneControl(id);
+    if (!success) {
+      return res.status(404).json({ message: "Zone control not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // Energy usage routes
+  app.get("/api/buildings/:buildingId/energy-usage", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const usage = await storage.getEnergyUsageByBuildingId(buildingId);
+    if (!usage) {
+      return res.status(404).json({ message: "Energy usage not found" });
+    }
+    
+    res.json(usage);
+  });
+
+  app.post("/api/energy-usage", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertEnergyUsageSchema, req.body);
+      const usage = await storage.createEnergyUsage(data);
+      res.status(201).json(usage);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/energy-usage/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid energy usage ID" });
+    }
+    
+    try {
+      const usage = await storage.updateEnergyUsage(id, req.body);
+      if (!usage) {
+        return res.status(404).json({ message: "Energy usage not found" });
+      }
+      
+      res.json(usage);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  // Maintenance routes
+  app.get("/api/buildings/:buildingId/maintenance", async (req: Request, res: Response) => {
+    const buildingId = parseInt(req.params.buildingId);
+    if (isNaN(buildingId)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const maintenance = await storage.getMaintenanceByBuildingId(buildingId);
+    if (!maintenance) {
+      return res.status(404).json({ message: "Maintenance data not found" });
+    }
+    
+    res.json(maintenance);
+  });
+
+  app.post("/api/maintenance", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertMaintenanceSchema, req.body);
+      const maintenance = await storage.createMaintenance(data);
+      res.status(201).json(maintenance);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/maintenance/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid maintenance ID" });
+    }
+    
+    try {
+      const maintenance = await storage.updateMaintenance(id, req.body);
+      if (!maintenance) {
+        return res.status(404).json({ message: "Maintenance data not found" });
+      }
+      
+      res.json(maintenance);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  // Authentication routes
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ message: "Username and password are required" });
+    }
+    
+    const user = await storage.getUserByUsername(username);
+    if (!user || user.password !== password) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+    
+    // For a real app, you would use JWT or session-based auth
+    // Here we just return the user without the password
+    const { password: _, ...userWithoutPassword } = user;
+    res.json(userWithoutPassword);
+  });
+
+  app.post("/api/users", async (req: Request, res: Response) => {
+    try {
+      const data = validateRequest(insertUserSchema, req.body);
+      const user = await storage.createUser(data);
+      const { password: _, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  // Export route for building data
+  app.get("/api/buildings/:id/export", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid building ID" });
+    }
+    
+    const building = await storage.getBuilding(id);
+    if (!building) {
+      return res.status(404).json({ message: "Building not found" });
+    }
+    
+    // Get all related data for export
+    const ahus = await storage.getAhusByBuildingId(id);
+    const pumps = await storage.getPumpsByBuildingId(id);
+    const coolingSystems = await storage.getCoolingSystemsByBuildingId(id);
+    const heatingSystems = await storage.getHeatingSystemsByBuildingId(id);
+    const zoneControls = await storage.getZoneControlsByBuildingId(id);
+    const energyUsage = await storage.getEnergyUsageByBuildingId(id);
+    const maintenanceData = await storage.getMaintenanceByBuildingId(id);
+    
+    // Compile all data into a single object for export
+    const exportData = {
+      building,
+      equipmentSystems: {
+        airHandlingUnits: ahus,
+        pumps,
+        coolingSystems,
+        heatingSystems,
+        zoneControls
+      },
+      energyUsage,
+      maintenance: maintenanceData
+    };
+    
+    res.json(exportData);
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

@@ -1,0 +1,471 @@
+import { useState, useEffect } from "react";
+import { useRoute, useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import BuildingForm from "@/components/forms/BuildingForm";
+import AhuForm from "@/components/forms/AhuForm";
+import PumpForm from "@/components/forms/PumpForm";
+import CoolingForm from "@/components/forms/CoolingForm";
+import HeatingForm from "@/components/forms/HeatingForm";
+import ZoneControlForm from "@/components/forms/ZoneControlForm";
+import EnergyForm from "@/components/forms/EnergyForm";
+import MaintenanceForm from "@/components/forms/MaintenanceForm";
+import { 
+  Building,
+  AirHandlingUnit,
+  Pump,
+  CoolingSystem,
+  HeatingSystem,
+  ZoneControl,
+  EnergyUsage,
+  Maintenance 
+} from "@shared/schema";
+
+const EditBuilding = () => {
+  const [, params] = useRoute("/buildings/:id/edit");
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("general");
+  
+  const buildingId = params?.id ? parseInt(params.id) : 0;
+  
+  const { data: building, isLoading: isBuildingLoading } = useQuery<Building>({
+    queryKey: [`/api/buildings/${buildingId}`],
+    enabled: buildingId > 0
+  });
+  
+  const { data: ahus, isLoading: isAhusLoading } = useQuery<AirHandlingUnit[]>({
+    queryKey: [`/api/buildings/${buildingId}/ahus`],
+    enabled: buildingId > 0
+  });
+  
+  const { data: pumps, isLoading: isPumpsLoading } = useQuery<Pump[]>({
+    queryKey: [`/api/buildings/${buildingId}/pumps`],
+    enabled: buildingId > 0
+  });
+  
+  const { data: coolingSystems, isLoading: isCoolingLoading } = useQuery<CoolingSystem[]>({
+    queryKey: [`/api/buildings/${buildingId}/cooling-systems`],
+    enabled: buildingId > 0
+  });
+  
+  const { data: heatingSystems, isLoading: isHeatingLoading } = useQuery<HeatingSystem[]>({
+    queryKey: [`/api/buildings/${buildingId}/heating-systems`],
+    enabled: buildingId > 0
+  });
+  
+  const { data: zoneControls, isLoading: isZonesLoading } = useQuery<ZoneControl[]>({
+    queryKey: [`/api/buildings/${buildingId}/zone-controls`],
+    enabled: buildingId > 0
+  });
+  
+  const { data: energyUsage, isLoading: isEnergyLoading } = useQuery<EnergyUsage>({
+    queryKey: [`/api/buildings/${buildingId}/energy-usage`],
+    enabled: buildingId > 0,
+    onError: () => {
+      // Silence 404 errors for energy data
+    }
+  });
+  
+  const { data: maintenance, isLoading: isMaintenanceLoading } = useQuery<Maintenance>({
+    queryKey: [`/api/buildings/${buildingId}/maintenance`],
+    enabled: buildingId > 0,
+    onError: () => {
+      // Silence 404 errors for maintenance data
+    }
+  });
+  
+  // Update Building Mutation
+  const updateBuildingMutation = useMutation({
+    mutationFn: (updatedBuilding: Partial<Building>) => {
+      return apiRequest("PATCH", `/api/buildings/${buildingId}`, updatedBuilding);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/buildings'] });
+      toast({
+        title: "Building updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error updating building",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Update AHU Mutation
+  const updateAhuMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number, data: Partial<AirHandlingUnit> }) => {
+      return apiRequest("PATCH", `/api/ahus/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+      toast({
+        title: "AHU updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error updating AHU",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Create AHU Mutation
+  const createAhuMutation = useMutation({
+    mutationFn: (newAhu: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+      return apiRequest("POST", "/api/ahus", newAhu);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+      toast({
+        title: "AHU added successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error adding AHU",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Create/Update Energy Usage Mutation
+  const upsertEnergyUsageMutation = useMutation({
+    mutationFn: (data: Omit<EnergyUsage, 'id' | 'createdAt' | 'updatedAt'> | Partial<EnergyUsage>) => {
+      if (energyUsage?.id) {
+        return apiRequest("PATCH", `/api/energy-usage/${energyUsage.id}`, data);
+      } else {
+        return apiRequest("POST", "/api/energy-usage", {
+          ...data,
+          buildingId
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/energy-usage`] });
+      toast({
+        title: "Energy usage data saved successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error saving energy usage data",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Create/Update Maintenance Mutation
+  const upsertMaintenanceMutation = useMutation({
+    mutationFn: (data: Omit<Maintenance, 'id' | 'createdAt' | 'updatedAt'> | Partial<Maintenance>) => {
+      if (maintenance?.id) {
+        return apiRequest("PATCH", `/api/maintenance/${maintenance.id}`, data);
+      } else {
+        return apiRequest("POST", "/api/maintenance", {
+          ...data,
+          buildingId
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/maintenance`] });
+      toast({
+        title: "Maintenance data saved successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error saving maintenance data",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Handle Building Form Submit
+  const handleBuildingSubmit = (data: Omit<Building, 'id' | 'createdAt' | 'updatedAt'>) => {
+    updateBuildingMutation.mutate(data);
+  };
+  
+  // Handle AHU Form Submit
+  const handleAhuSubmit = (data: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+    createAhuMutation.mutate({
+      ...data,
+      buildingId
+    });
+  };
+  
+  // Handle Energy Usage Form Submit
+  const handleEnergySubmit = (data: Omit<EnergyUsage, 'id' | 'createdAt' | 'updatedAt'>) => {
+    upsertEnergyUsageMutation.mutate(data);
+  };
+  
+  // Handle Maintenance Form Submit
+  const handleMaintenanceSubmit = (data: Omit<Maintenance, 'id' | 'createdAt' | 'updatedAt'>) => {
+    upsertMaintenanceMutation.mutate(data);
+  };
+  
+  if (isBuildingLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex items-center mb-6">
+          <Skeleton className="h-10 w-10 rounded-full mr-4" />
+          <Skeleton className="h-8 w-64" />
+        </div>
+        
+        <Skeleton className="h-12 w-full mb-6" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+  
+  if (!building) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center py-8">
+              <p className="text-neutral-500 mb-4">Building not found.</p>
+              <Button 
+                onClick={() => setLocation("/")}
+                variant="outline"
+              >
+                Return to Dashboard
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex items-center mb-6">
+        <Button 
+          variant="ghost" 
+          className="mr-4 text-primary-500 hover:text-primary-700"
+          onClick={() => setLocation(`/buildings/${buildingId}`)}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <h2 className="text-2xl font-bold text-neutral-900">Edit {building.name}</h2>
+      </div>
+      
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 w-full mb-6">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="ahu">AHUs</TabsTrigger>
+          <TabsTrigger value="pumps">Pumps</TabsTrigger>
+          <TabsTrigger value="cooling">Cooling</TabsTrigger>
+          <TabsTrigger value="heating">Heating</TabsTrigger>
+          <TabsTrigger value="zones">Zones</TabsTrigger>
+          <TabsTrigger value="energy">Energy</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="general">
+          <Card>
+            <CardHeader>
+              <CardTitle>General Building Information</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BuildingForm 
+                initialData={building}
+                onSubmit={handleBuildingSubmit}
+                isSubmitting={updateBuildingMutation.isPending}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="ahu">
+          <Card>
+            <CardHeader>
+              <CardTitle>Air Handling Units</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isAhusLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : (
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Add New AHU</h3>
+                    <AhuForm 
+                      onSubmit={handleAhuSubmit}
+                      isSubmitting={createAhuMutation.isPending}
+                    />
+                  </div>
+                  
+                  {(ahus && ahus.length > 0) && (
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Existing AHUs</h3>
+                      <div className="space-y-4">
+                        {ahus.map(ahu => (
+                          <div key={ahu.id} className="p-4 border rounded-md">
+                            <h4 className="font-medium">{ahu.ahuId}</h4>
+                            <p className="text-sm text-neutral-500">{ahu.areasServed}</p>
+                            {/* Individual edit forms could be implemented here */}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="pumps">
+          <Card>
+            <CardHeader>
+              <CardTitle>Pump Systems</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isPumpsLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : (
+                <div>
+                  <p className="mb-4">Add or edit pump systems for this building.</p>
+                  {/* Pump editing form would go here */}
+                  <Button
+                    onClick={() => setLocation(`/buildings/${buildingId}`)}
+                    variant="outline"
+                  >
+                    Return to Detail View
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="cooling">
+          <Card>
+            <CardHeader>
+              <CardTitle>Cooling Systems</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isCoolingLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : (
+                <div>
+                  <p className="mb-4">Add or edit cooling systems for this building.</p>
+                  {/* Cooling system editing form would go here */}
+                  <Button
+                    onClick={() => setLocation(`/buildings/${buildingId}`)}
+                    variant="outline"
+                  >
+                    Return to Detail View
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="heating">
+          <Card>
+            <CardHeader>
+              <CardTitle>Heating Systems</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isHeatingLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : (
+                <div>
+                  <p className="mb-4">Add or edit heating systems for this building.</p>
+                  {/* Heating system editing form would go here */}
+                  <Button
+                    onClick={() => setLocation(`/buildings/${buildingId}`)}
+                    variant="outline"
+                  >
+                    Return to Detail View
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="zones">
+          <Card>
+            <CardHeader>
+              <CardTitle>Zone Controls</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isZonesLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : (
+                <div>
+                  <p className="mb-4">Add or edit zone controls for this building.</p>
+                  {/* Zone controls editing form would go here */}
+                  <Button
+                    onClick={() => setLocation(`/buildings/${buildingId}`)}
+                    variant="outline"
+                  >
+                    Return to Detail View
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="energy">
+          <Card>
+            <CardHeader>
+              <CardTitle>Energy Usage & Maintenance</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-8">
+                <div>
+                  <h3 className="text-lg font-medium mb-4">Energy Usage Data</h3>
+                  {isEnergyLoading ? (
+                    <Skeleton className="h-48 w-full" />
+                  ) : (
+                    <EnergyForm 
+                      initialData={energyUsage}
+                      onSubmit={handleEnergySubmit}
+                      isSubmitting={upsertEnergyUsageMutation.isPending}
+                    />
+                  )}
+                </div>
+                
+                <div>
+                  <h3 className="text-lg font-medium mb-4">Maintenance Data</h3>
+                  {isMaintenanceLoading ? (
+                    <Skeleton className="h-48 w-full" />
+                  ) : (
+                    <MaintenanceForm 
+                      initialData={maintenance}
+                      onSubmit={handleMaintenanceSubmit}
+                      isSubmitting={upsertMaintenanceMutation.isPending}
+                    />
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default EditBuilding;

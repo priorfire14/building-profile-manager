@@ -1,0 +1,370 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { insertBuildingSchema, Building } from "@shared/schema";
+
+// Extend the schema with validation rules
+const extendedBuildingSchema = insertBuildingSchema.extend({
+  name: z.string().min(2, {
+    message: "Building name must be at least 2 characters.",
+  }),
+  code: z.string().min(2, {
+    message: "Building code must be at least 2 characters.",
+  }),
+  yearBuilt: z.number().int().positive().optional().nullable(),
+  squareFootage: z.number().int().positive().optional().nullable(),
+  floors: z.number().int().positive().optional().nullable(),
+  buildingPhoto: z.string().optional().nullable(),
+});
+
+type FormData = z.infer<typeof extendedBuildingSchema>;
+
+interface BuildingFormProps {
+  initialData?: Building;
+  onSubmit: (data: FormData) => void;
+  isSubmitting: boolean;
+}
+
+const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps) => {
+  const form = useForm<FormData>({
+    resolver: zodResolver(extendedBuildingSchema),
+    defaultValues: {
+      name: initialData?.name || "",
+      code: initialData?.code || "",
+      type: initialData?.type || "",
+      yearBuilt: initialData?.yearBuilt || null,
+      squareFootage: initialData?.squareFootage || null,
+      floors: initialData?.floors || null,
+      operatingHoursStart: initialData?.operatingHoursStart || "",
+      operatingHoursEnd: initialData?.operatingHoursEnd || "",
+      occupantDensity: initialData?.occupantDensity || "",
+      buildingPhoto: initialData?.buildingPhoto || "",
+      status: initialData?.status || "incomplete",
+    },
+  });
+
+  const handleSubmit = (data: FormData) => {
+    onSubmit(data);
+  };
+
+  const buildingTypes = [
+    "Healthcare",
+    "Laboratory",
+    "Office",
+    "Education",
+    "Mixed Use",
+    "Medical Office",
+    "Research",
+    "Residential",
+    "Dining",
+    "Recreation",
+    "Warehouse",
+    "Other"
+  ];
+
+  const statusTypes = [
+    "incomplete",
+    "in progress",
+    "complete"
+  ];
+
+  const occupancyDensityOptions = [
+    "Low",
+    "Medium-Low",
+    "Medium",
+    "Medium-High",
+    "High"
+  ];
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Building Name */}
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Building Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g. Main Hospital" {...field} />
+                </FormControl>
+                <FormDescription>
+                  The official name of the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Building Code */}
+          <FormField
+            control={form.control}
+            name="code"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Building Code</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g. MH-001" {...field} />
+                </FormControl>
+                <FormDescription>
+                  The identifying code for the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Building Type */}
+          <FormField
+            control={form.control}
+            name="type"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Building Type</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a building type" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {buildingTypes.map((type) => (
+                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  The primary function of the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Year Built */}
+          <FormField
+            control={form.control}
+            name="yearBuilt"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Year Built</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number" 
+                    placeholder="e.g. 1998" 
+                    {...field} 
+                    onChange={(e) => {
+                      const value = e.target.value === "" ? null : parseInt(e.target.value);
+                      field.onChange(value);
+                    }}
+                    value={field.value === null ? "" : field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  The year the building was constructed.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Square Footage */}
+          <FormField
+            control={form.control}
+            name="squareFootage"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Square Footage</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number" 
+                    placeholder="e.g. 75000" 
+                    {...field} 
+                    onChange={(e) => {
+                      const value = e.target.value === "" ? null : parseInt(e.target.value);
+                      field.onChange(value);
+                    }}
+                    value={field.value === null ? "" : field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Total square footage of the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Number of Floors */}
+          <FormField
+            control={form.control}
+            name="floors"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Number of Floors</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number" 
+                    placeholder="e.g. 8" 
+                    {...field} 
+                    onChange={(e) => {
+                      const value = e.target.value === "" ? null : parseInt(e.target.value);
+                      field.onChange(value);
+                    }}
+                    value={field.value === null ? "" : field.value}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Total number of floors in the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Operating Hours Start */}
+          <FormField
+            control={form.control}
+            name="operatingHoursStart"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Operating Hours - Start</FormLabel>
+                <FormControl>
+                  <Input type="time" {...field} />
+                </FormControl>
+                <FormDescription>
+                  Start time of typical operating hours.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Operating Hours End */}
+          <FormField
+            control={form.control}
+            name="operatingHoursEnd"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Operating Hours - End</FormLabel>
+                <FormControl>
+                  <Input type="time" {...field} />
+                </FormControl>
+                <FormDescription>
+                  End time of typical operating hours.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Occupant Density */}
+          <FormField
+            control={form.control}
+            name="occupantDensity"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Occupant Density</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select occupant density" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {occupancyDensityOptions.map((option) => (
+                      <SelectItem key={option} value={option}>{option}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  Typical occupant density of the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Building Status */}
+          <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Building Status</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a status" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {statusTypes.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  Current documentation status of the building.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        {/* Building Photo URL */}
+        <FormField
+          control={form.control}
+          name="buildingPhoto"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Building Photo URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://example.com/building-image.jpg" {...field} value={field.value || ''} />
+              </FormControl>
+              <FormDescription>
+                URL to an external image of the building.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="flex justify-end">
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving..." : "Save Building"}
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+};
+
+export default BuildingForm;
