@@ -1,0 +1,73 @@
+"You are an expert software developer specialized in creating clean, responsive, and user-friendly web apps. Your task is to build a web-based app using React and Tailwind CSS that enables a user (facility manager or energy specialist) to easily walk through each building at MUSC, input detailed equipment information, and automatically populate comprehensive building profiles. The goal is to systematically capture essential mechanical, HVAC, and energy details.
+
+Required Features:
+1. User-friendly Interface:
+
+Dashboard listing all building profiles.
+
+"Create New Building Profile" functionality.
+
+Editable and updateable building profiles.
+
+Responsive layout for mobile/tablet/desktop.
+
+2. Data Collection Fields:
+Create structured forms for the following information:
+
+General Building Info:
+
+Name, Building Code, Type, Year Built, Sq. Ft., Floors, Operating Hours, Occupant Density.
+
+Air Handling Units (AHUs):
+
+AHU ID, Manufacturer & Model, Location, Supply Fan HP, Return Fan HP, Design/Actual CFM, Heating Coil Type (Hot Water/Steam/Electric), Cooling Coil Type (DX/Chilled Water), Coil Capacity, Filter Type, Fan Type, Fan Control (VFD/Constant Speed), VAV/Constant Volume, Economizer (Yes/No), Mixed Air Dampers, Control Sequence, Temperature/Humidity Setpoints, Areas Served.
+
+Pump Systems:
+
+Pump ID, Type (Chilled Water/Hot Water/Condensate), Manufacturer/Model, HP, Flow Rate (GPM), Control Type (VFD/Constant Speed), Operating Hours.
+
+Cooling Systems (Chillers, Cooling Towers):
+
+Equipment ID, Capacity (Tons), Type (Air-cooled/Water-cooled), Efficiency Rating, Operating Hours, Fan Control.
+
+Heating Systems (Boilers):
+
+Equipment ID, Capacity, Fuel Type, Efficiency, Control Type.
+
+Zone-Level Controls (VAV Boxes):
+
+VAV ID, Max/Min CFM, Reheat Coil (Y/N), Coil Type (Electric/Hot Water/Steam), Control Type, Occupancy Sensor (Y/N).
+
+Energy Usage & Monitoring:
+
+Metering Points, Current Usage (monthly kWh, MMBtu), Energy Baseline, Data Points for BAS (temp, humidity, pressure).
+
+Maintenance & Operational Data:
+
+Maintenance Schedule, Logs, Known Issues, Retrofits.
+
+Additional Systems:
+
+Exhaust Fans, Kitchen Hoods, Humidifiers/Dehumidifiers, Electrical Panels, Data Center Cooling.
+
+3. Building Profile Generation:
+
+After filling forms, auto-generate a clearly formatted and structured building profile page.
+
+Include printable or downloadable summary option (PDF export preferred).
+
+4. Data Storage:
+
+Integrate lightweight backend (Replit DB, Firebase, or Supabase recommended) for persistent storage.
+
+5. User Authentication:
+
+Basic authentication to secure building profile data.
+
+Tech Stack:
+React.js, Tailwind CSS, Replit DB (or recommended free backend).
+
+Deliverables:
+Working, deployable Replit repository with clean code.
+
+Basic documentation on using and expanding the app."
