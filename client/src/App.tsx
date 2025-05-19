@@ -14,9 +14,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/buildings/:id" component={BuildingDetail} />
       <Route path="/buildings/new" component={NewBuilding} />
       <Route path="/buildings/:id/edit" component={EditBuilding} />
+      <Route path="/buildings/:id" component={BuildingDetail} />
       <Route component={NotFound} />
     </Switch>
   );
