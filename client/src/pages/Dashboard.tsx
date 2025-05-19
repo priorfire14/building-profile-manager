@@ -49,7 +49,7 @@ const Dashboard = () => {
           </div>
           <Button
             onClick={handleNewBuilding}
-            className="bg-primary-500 hover:bg-primary-600 text-white"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
           >
             <Plus className="h-5 w-5 mr-2" />
             New Building
