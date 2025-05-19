@@ -25,11 +25,9 @@ const Header = () => {
     <header className="bg-white shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
         <div className="flex items-center space-x-4">
-          <Link href="/">
-            <a className="flex items-center space-x-4">
-              <Building className="h-8 w-8 text-primary-500" />
-              <h1 className="text-xl font-semibold text-neutral-900">Building Profile Manager</h1>
-            </a>
+          <Link href="/" className="flex items-center space-x-4">
+            <Building className="h-8 w-8 text-primary-500" />
+            <h1 className="text-xl font-semibold text-neutral-900">Building Profile Manager</h1>
           </Link>
         </div>
         <div className="flex items-center space-x-4">
