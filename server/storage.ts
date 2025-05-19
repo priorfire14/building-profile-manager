@@ -7,8 +7,12 @@ import {
   ZoneControl, InsertZoneControl,
   EnergyUsage, InsertEnergyUsage,
   Maintenance, InsertMaintenance,
-  User, InsertUser
+  User, InsertUser,
+  buildings, airHandlingUnits, pumps, coolingSystems, 
+  heatingSystems, zoneControls, energyUsage, maintenance, users
 } from '@shared/schema';
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Building operations
@@ -624,4 +628,232 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+
+
+// Database Storage implementation
+export class DatabaseStorage implements IStorage {
+  // Building operations
+  async getBuildings(): Promise<Building[]> {
+    return db.select().from(buildings);
+  }
+  
+  async getBuilding(id: number): Promise<Building | undefined> {
+    const [building] = await db.select().from(buildings).where(eq(buildings.id, id));
+    return building;
+  }
+  
+  async createBuilding(building: InsertBuilding): Promise<Building> {
+    const [newBuilding] = await db.insert(buildings).values(building).returning();
+    return newBuilding;
+  }
+  
+  async updateBuilding(id: number, building: Partial<Building>): Promise<Building | undefined> {
+    const [updatedBuilding] = await db.update(buildings)
+      .set(building)
+      .where(eq(buildings.id, id))
+      .returning();
+    return updatedBuilding;
+  }
+  
+  async deleteBuilding(id: number): Promise<boolean> {
+    const result = await db.delete(buildings).where(eq(buildings.id, id));
+    return result.count > 0;
+  }
+  
+  // AHU operations
+  async getAhusByBuildingId(buildingId: number): Promise<AirHandlingUnit[]> {
+    return db.select().from(airHandlingUnits).where(eq(airHandlingUnits.buildingId, buildingId));
+  }
+  
+  async getAhu(id: number): Promise<AirHandlingUnit | undefined> {
+    const [ahu] = await db.select().from(airHandlingUnits).where(eq(airHandlingUnits.id, id));
+    return ahu;
+  }
+  
+  async createAhu(ahu: InsertAirHandlingUnit): Promise<AirHandlingUnit> {
+    const [newAhu] = await db.insert(airHandlingUnits).values(ahu).returning();
+    return newAhu;
+  }
+  
+  async updateAhu(id: number, ahu: Partial<AirHandlingUnit>): Promise<AirHandlingUnit | undefined> {
+    const [updatedAhu] = await db.update(airHandlingUnits)
+      .set(ahu)
+      .where(eq(airHandlingUnits.id, id))
+      .returning();
+    return updatedAhu;
+  }
+  
+  async deleteAhu(id: number): Promise<boolean> {
+    const result = await db.delete(airHandlingUnits).where(eq(airHandlingUnits.id, id));
+    return result.count > 0;
+  }
+  
+  // Pump operations
+  async getPumpsByBuildingId(buildingId: number): Promise<Pump[]> {
+    return db.select().from(pumps).where(eq(pumps.buildingId, buildingId));
+  }
+  
+  async getPump(id: number): Promise<Pump | undefined> {
+    const [pump] = await db.select().from(pumps).where(eq(pumps.id, id));
+    return pump;
+  }
+  
+  async createPump(pump: InsertPump): Promise<Pump> {
+    const [newPump] = await db.insert(pumps).values(pump).returning();
+    return newPump;
+  }
+  
+  async updatePump(id: number, pump: Partial<Pump>): Promise<Pump | undefined> {
+    const [updatedPump] = await db.update(pumps)
+      .set(pump)
+      .where(eq(pumps.id, id))
+      .returning();
+    return updatedPump;
+  }
+  
+  async deletePump(id: number): Promise<boolean> {
+    const result = await db.delete(pumps).where(eq(pumps.id, id));
+    return result.count > 0;
+  }
+  
+  // Cooling system operations
+  async getCoolingSystemsByBuildingId(buildingId: number): Promise<CoolingSystem[]> {
+    return db.select().from(coolingSystems).where(eq(coolingSystems.buildingId, buildingId));
+  }
+  
+  async getCoolingSystem(id: number): Promise<CoolingSystem | undefined> {
+    const [system] = await db.select().from(coolingSystems).where(eq(coolingSystems.id, id));
+    return system;
+  }
+  
+  async createCoolingSystem(coolingSystem: InsertCoolingSystem): Promise<CoolingSystem> {
+    const [newSystem] = await db.insert(coolingSystems).values(coolingSystem).returning();
+    return newSystem;
+  }
+  
+  async updateCoolingSystem(id: number, coolingSystem: Partial<CoolingSystem>): Promise<CoolingSystem | undefined> {
+    const [updatedSystem] = await db.update(coolingSystems)
+      .set(coolingSystem)
+      .where(eq(coolingSystems.id, id))
+      .returning();
+    return updatedSystem;
+  }
+  
+  async deleteCoolingSystem(id: number): Promise<boolean> {
+    const result = await db.delete(coolingSystems).where(eq(coolingSystems.id, id));
+    return result.count > 0;
+  }
+  
+  // Heating system operations
+  async getHeatingSystemsByBuildingId(buildingId: number): Promise<HeatingSystem[]> {
+    return db.select().from(heatingSystems).where(eq(heatingSystems.buildingId, buildingId));
+  }
+  
+  async getHeatingSystem(id: number): Promise<HeatingSystem | undefined> {
+    const [system] = await db.select().from(heatingSystems).where(eq(heatingSystems.id, id));
+    return system;
+  }
+  
+  async createHeatingSystem(heatingSystem: InsertHeatingSystem): Promise<HeatingSystem> {
+    const [newSystem] = await db.insert(heatingSystems).values(heatingSystem).returning();
+    return newSystem;
+  }
+  
+  async updateHeatingSystem(id: number, heatingSystem: Partial<HeatingSystem>): Promise<HeatingSystem | undefined> {
+    const [updatedSystem] = await db.update(heatingSystems)
+      .set(heatingSystem)
+      .where(eq(heatingSystems.id, id))
+      .returning();
+    return updatedSystem;
+  }
+  
+  async deleteHeatingSystem(id: number): Promise<boolean> {
+    const result = await db.delete(heatingSystems).where(eq(heatingSystems.id, id));
+    return result.count > 0;
+  }
+  
+  // Zone control operations
+  async getZoneControlsByBuildingId(buildingId: number): Promise<ZoneControl[]> {
+    return db.select().from(zoneControls).where(eq(zoneControls.buildingId, buildingId));
+  }
+  
+  async getZoneControl(id: number): Promise<ZoneControl | undefined> {
+    const [control] = await db.select().from(zoneControls).where(eq(zoneControls.id, id));
+    return control;
+  }
+  
+  async createZoneControl(zoneControl: InsertZoneControl): Promise<ZoneControl> {
+    const [newControl] = await db.insert(zoneControls).values(zoneControl).returning();
+    return newControl;
+  }
+  
+  async updateZoneControl(id: number, zoneControl: Partial<ZoneControl>): Promise<ZoneControl | undefined> {
+    const [updatedControl] = await db.update(zoneControls)
+      .set(zoneControl)
+      .where(eq(zoneControls.id, id))
+      .returning();
+    return updatedControl;
+  }
+  
+  async deleteZoneControl(id: number): Promise<boolean> {
+    const result = await db.delete(zoneControls).where(eq(zoneControls.id, id));
+    return result.count > 0;
+  }
+  
+  // Energy usage operations
+  async getEnergyUsageByBuildingId(buildingId: number): Promise<EnergyUsage | undefined> {
+    const [usage] = await db.select().from(energyUsage).where(eq(energyUsage.buildingId, buildingId));
+    return usage;
+  }
+  
+  async createEnergyUsage(energyUsageData: InsertEnergyUsage): Promise<EnergyUsage> {
+    const [newUsage] = await db.insert(energyUsage).values(energyUsageData).returning();
+    return newUsage;
+  }
+  
+  async updateEnergyUsage(id: number, energyUsageData: Partial<EnergyUsage>): Promise<EnergyUsage | undefined> {
+    const [updatedUsage] = await db.update(energyUsage)
+      .set(energyUsageData)
+      .where(eq(energyUsage.id, id))
+      .returning();
+    return updatedUsage;
+  }
+  
+  // Maintenance operations
+  async getMaintenanceByBuildingId(buildingId: number): Promise<Maintenance | undefined> {
+    const [data] = await db.select().from(maintenance).where(eq(maintenance.buildingId, buildingId));
+    return data;
+  }
+  
+  async createMaintenance(maintenanceData: InsertMaintenance): Promise<Maintenance> {
+    const [newData] = await db.insert(maintenance).values(maintenanceData).returning();
+    return newData;
+  }
+  
+  async updateMaintenance(id: number, maintenanceData: Partial<Maintenance>): Promise<Maintenance | undefined> {
+    const [updatedData] = await db.update(maintenance)
+      .set(maintenanceData)
+      .where(eq(maintenance.id, id))
+      .returning();
+    return updatedData;
+  }
+  
+  // User operations
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+  
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+  
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+}
+
+// Use Database Storage instead of MemStorage
+export const storage = new DatabaseStorage();
