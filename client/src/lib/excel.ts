@@ -95,9 +95,9 @@ export async function generateExcelReport(buildingId: number) {
           type: pump.type || 'N/A',
           manufacturer: pump.manufacturer || 'N/A',
           model: pump.model || 'N/A',
-          gpm: pump.gpm || 'N/A',
+          gpm: pump.flowRate || pump.gpm || 'N/A',  // Handle both field names
           head: pump.head || 'N/A',
-          motorHp: pump.motorHp || 'N/A',
+          motorHp: pump.horsepower || pump.motorHp || 'N/A',  // Handle both field names
           operatingHours: pump.operatingHours || 'N/A'
         });
       });
@@ -186,15 +186,15 @@ export async function generateExcelReport(buildingId: number) {
         { header: 'Value', key: 'value', width: 50 }
       ];
       
-      // Add energy usage data
+      // Add energy usage data with fallbacks to handle different field names
       const energyRows = [
         { property: 'Metering Points', value: data.energyUsage.meteringPoints || 'N/A' },
-        { property: 'Annual Electricity (kWh)', value: data.energyUsage.annualElectricityKwh || 'N/A' },
-        { property: 'Annual Natural Gas (therms)', value: data.energyUsage.annualNaturalGasTherms || 'N/A' },
-        { property: 'Annual Water (gallons)', value: data.energyUsage.annualWaterGallons || 'N/A' },
-        { property: 'Energy Star Score', value: data.energyUsage.energyStarScore || 'N/A' },
+        { property: 'Annual Electricity (kWh)', value: data.energyUsage.annualElectricityKwh || data.energyUsage.electricityUsage || 'N/A' },
+        { property: 'Annual Natural Gas (therms)', value: data.energyUsage.annualNaturalGasTherms || data.energyUsage.naturalGasUsage || 'N/A' },
+        { property: 'Annual Water (gallons)', value: data.energyUsage.annualWaterGallons || data.energyUsage.waterUsage || 'N/A' },
+        { property: 'Energy Star Score', value: data.energyUsage.energyStarScore || data.energyUsage.energyStar || 'N/A' },
         { property: 'EUI', value: data.energyUsage.eui || 'N/A' },
-        { property: 'Energy Savings Opportunities', value: data.energyUsage.savingsOpportunities || 'N/A' }
+        { property: 'Energy Savings Opportunities', value: data.energyUsage.savingsOpportunities || data.energyUsage.savingsOpportunity || 'N/A' }
       ];
       energyWorksheet.addRows(energyRows);
     }
