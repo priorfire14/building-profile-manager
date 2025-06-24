@@ -41,6 +41,16 @@ const HeatingDetail = ({ buildingId }: HeatingDetailProps) => {
       setIsAddDialogOpen(false);
     }
   });
+
+  const updateHeatingSystemMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number, data: Partial<HeatingSystem> }) => {
+      return apiRequest("PATCH", `/api/heating-systems/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/heating-systems`] });
+      setEditingSystem(null);
+    }
+  });
   
   const handleAddHeatingSystem = async (formData: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {

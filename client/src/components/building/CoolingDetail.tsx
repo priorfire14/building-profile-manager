@@ -41,6 +41,16 @@ const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
       setIsAddDialogOpen(false);
     }
   });
+
+  const updateCoolingSystemMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number, data: Partial<CoolingSystem> }) => {
+      return apiRequest("PATCH", `/api/cooling-systems/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/cooling-systems`] });
+      setEditingSystem(null);
+    }
+  });
   
   const handleAddCoolingSystem = async (formData: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {

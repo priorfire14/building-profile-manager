@@ -23,6 +23,7 @@ interface ZoneControlDetailProps {
 const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedZone, setSelectedZone] = useState<ZoneControl | null>(null);
+  const [editingZone, setEditingZone] = useState<ZoneControl | null>(null);
   
   const queryClient = useQueryClient();
   
@@ -38,6 +39,16 @@ const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/zone-controls`] });
       setIsAddDialogOpen(false);
+    }
+  });
+
+  const updateZoneControlMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number, data: Partial<ZoneControl> }) => {
+      return apiRequest("PATCH", `/api/zone-controls/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/zone-controls`] });
+      setEditingZone(null);
     }
   });
   

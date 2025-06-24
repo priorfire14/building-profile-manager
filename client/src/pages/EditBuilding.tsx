@@ -428,10 +428,18 @@ const EditBuilding = () => {
                       <h3 className="text-lg font-medium mb-4">Existing AHUs</h3>
                       <div className="space-y-4">
                         {ahus.map(ahu => (
-                          <div key={ahu.id} className="p-4 border rounded-md">
-                            <h4 className="font-medium">{ahu.ahuId}</h4>
-                            <p className="text-sm text-neutral-500">{ahu.areasServed}</p>
-                            {/* Individual edit forms could be implemented here */}
+                          <div key={ahu.id} className="p-4 border rounded-md flex justify-between items-center">
+                            <div>
+                              <h4 className="font-medium">{ahu.ahuId}</h4>
+                              <p className="text-sm text-neutral-500">{ahu.areasServed}</p>
+                            </div>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => window.open(`/buildings/${buildingId}`, '_blank')}
+                            >
+                              View & Edit
+                            </Button>
                           </div>
                         ))}
                       </div>
