@@ -142,6 +142,86 @@ const EditBuilding = () => {
       });
     }
   });
+
+  // Create Pump Mutation
+  const createPumpMutation = useMutation({
+    mutationFn: (newPump: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+      return apiRequest("POST", "/api/pumps", newPump);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/pumps`] });
+      toast({
+        title: "Pump added successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error adding pump",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Create Cooling System Mutation
+  const createCoolingSystemMutation = useMutation({
+    mutationFn: (newCoolingSystem: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+      return apiRequest("POST", "/api/cooling-systems", newCoolingSystem);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/cooling-systems`] });
+      toast({
+        title: "Cooling system added successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error adding cooling system",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Create Heating System Mutation
+  const createHeatingSystemMutation = useMutation({
+    mutationFn: (newHeatingSystem: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+      return apiRequest("POST", "/api/heating-systems", newHeatingSystem);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/heating-systems`] });
+      toast({
+        title: "Heating system added successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error adding heating system",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Create Zone Control Mutation
+  const createZoneControlMutation = useMutation({
+    mutationFn: (newZoneControl: Omit<ZoneControl, 'id' | 'createdAt' | 'updatedAt'>) => {
+      return apiRequest("POST", "/api/zone-controls", newZoneControl);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/zone-controls`] });
+      toast({
+        title: "Zone control added successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error adding zone control",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
   
   // Create/Update Energy Usage Mutation
   const upsertEnergyUsageMutation = useMutation({
@@ -205,6 +285,38 @@ const EditBuilding = () => {
   // Handle AHU Form Submit
   const handleAhuSubmit = (data: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
     createAhuMutation.mutate({
+      ...data,
+      buildingId
+    });
+  };
+
+  // Handle Pump Form Submit
+  const handlePumpSubmit = (data: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+    createPumpMutation.mutate({
+      ...data,
+      buildingId
+    });
+  };
+
+  // Handle Cooling System Form Submit
+  const handleCoolingSubmit = (data: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+    createCoolingSystemMutation.mutate({
+      ...data,
+      buildingId
+    });
+  };
+
+  // Handle Heating System Form Submit
+  const handleHeatingSubmit = (data: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+    createHeatingSystemMutation.mutate({
+      ...data,
+      buildingId
+    });
+  };
+
+  // Handle Zone Control Form Submit
+  const handleZoneControlSubmit = (data: Omit<ZoneControl, 'id' | 'createdAt' | 'updatedAt'>) => {
+    createZoneControlMutation.mutate({
       ...data,
       buildingId
     });
@@ -340,15 +452,28 @@ const EditBuilding = () => {
               {isPumpsLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : (
-                <div>
-                  <p className="mb-4">Add or edit pump systems for this building.</p>
-                  {/* Pump editing form would go here */}
-                  <Button
-                    onClick={() => setLocation(`/buildings/${buildingId}`)}
-                    variant="outline"
-                  >
-                    Return to Detail View
-                  </Button>
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Add New Pump</h3>
+                    <PumpForm 
+                      onSubmit={handlePumpSubmit}
+                      isSubmitting={createPumpMutation.isPending}
+                    />
+                  </div>
+                  
+                  {(pumps && pumps.length > 0) && (
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Existing Pumps</h3>
+                      <div className="space-y-4">
+                        {pumps.map(pump => (
+                          <div key={pump.id} className="p-4 border rounded-md">
+                            <h4 className="font-medium">{pump.pumpId}</h4>
+                            <p className="text-sm text-neutral-500">{pump.type} - {pump.horsepower} HP</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -364,15 +489,28 @@ const EditBuilding = () => {
               {isCoolingLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : (
-                <div>
-                  <p className="mb-4">Add or edit cooling systems for this building.</p>
-                  {/* Cooling system editing form would go here */}
-                  <Button
-                    onClick={() => setLocation(`/buildings/${buildingId}`)}
-                    variant="outline"
-                  >
-                    Return to Detail View
-                  </Button>
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Add New Cooling System</h3>
+                    <CoolingForm 
+                      onSubmit={handleCoolingSubmit}
+                      isSubmitting={createCoolingSystemMutation.isPending}
+                    />
+                  </div>
+                  
+                  {(coolingSystems && coolingSystems.length > 0) && (
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Existing Cooling Systems</h3>
+                      <div className="space-y-4">
+                        {coolingSystems.map(system => (
+                          <div key={system.id} className="p-4 border rounded-md">
+                            <h4 className="font-medium">{system.equipmentId}</h4>
+                            <p className="text-sm text-neutral-500">{system.type} - {system.capacity}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -388,15 +526,28 @@ const EditBuilding = () => {
               {isHeatingLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : (
-                <div>
-                  <p className="mb-4">Add or edit heating systems for this building.</p>
-                  {/* Heating system editing form would go here */}
-                  <Button
-                    onClick={() => setLocation(`/buildings/${buildingId}`)}
-                    variant="outline"
-                  >
-                    Return to Detail View
-                  </Button>
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Add New Heating System</h3>
+                    <HeatingForm 
+                      onSubmit={handleHeatingSubmit}
+                      isSubmitting={createHeatingSystemMutation.isPending}
+                    />
+                  </div>
+                  
+                  {(heatingSystems && heatingSystems.length > 0) && (
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Existing Heating Systems</h3>
+                      <div className="space-y-4">
+                        {heatingSystems.map(system => (
+                          <div key={system.id} className="p-4 border rounded-md">
+                            <h4 className="font-medium">{system.equipmentId}</h4>
+                            <p className="text-sm text-neutral-500">{system.fuelType} - {system.capacity}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -412,15 +563,28 @@ const EditBuilding = () => {
               {isZonesLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : (
-                <div>
-                  <p className="mb-4">Add or edit zone controls for this building.</p>
-                  {/* Zone controls editing form would go here */}
-                  <Button
-                    onClick={() => setLocation(`/buildings/${buildingId}`)}
-                    variant="outline"
-                  >
-                    Return to Detail View
-                  </Button>
+                <div className="space-y-8">
+                  <div>
+                    <h3 className="text-lg font-medium mb-4">Add New Zone Control</h3>
+                    <ZoneControlForm 
+                      onSubmit={handleZoneControlSubmit}
+                      isSubmitting={createZoneControlMutation.isPending}
+                    />
+                  </div>
+                  
+                  {(zoneControls && zoneControls.length > 0) && (
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Existing Zone Controls</h3>
+                      <div className="space-y-4">
+                        {zoneControls.map(zone => (
+                          <div key={zone.id} className="p-4 border rounded-md">
+                            <h4 className="font-medium">{zone.vavId}</h4>
+                            <p className="text-sm text-neutral-500">{zone.controlType} - {zone.maxCfm} CFM max</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
