@@ -359,6 +359,42 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
           )}
         />
 
+        {/* Control Sequence */}
+        <FormField
+          control={form.control}
+          name="controlSequence"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Control Sequence</FormLabel>
+              <FormControl>
+                <Textarea placeholder="Describe the building control sequence..." {...field} value={field.value || ''} />
+              </FormControl>
+              <FormDescription>
+                Brief description of the overall building control sequence and automation systems.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Energy Opportunities */}
+        <FormField
+          control={form.control}
+          name="energyOpportunities"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Biggest Energy Opportunity/Issues</FormLabel>
+              <FormControl>
+                <Textarea placeholder="Describe the biggest energy opportunities or issues..." {...field} value={field.value || ''} />
+              </FormControl>
+              <FormDescription>
+                Identify the most significant energy-saving opportunities or current energy-related issues.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <div className="flex justify-end">
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Saving..." : "Save Building"}
