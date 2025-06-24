@@ -41,6 +41,16 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
       setIsAddDialogOpen(false);
     }
   });
+
+  const updatePumpMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number, data: Partial<Pump> }) => {
+      return apiRequest("PATCH", `/api/pumps/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/pumps`] });
+      setEditingPump(null);
+    }
+  });
   
   const handleAddPump = async (formData: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
@@ -50,6 +60,18 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
       });
     } catch (error) {
       console.error("Error adding pump:", error);
+    }
+  };
+
+  const handleEditPump = async (formData: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (!editingPump) return;
+    try {
+      await updatePumpMutation.mutateAsync({
+        id: editingPump.id,
+        data: formData
+      });
+    } catch (error) {
+      console.error("Error updating pump:", error);
     }
   };
   
@@ -98,14 +120,24 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
                     <Badge className="mr-2 bg-blue-100 text-blue-800">
                       {pump.controlType || 'Unknown Control'}
                     </Badge>
-                    <Button 
-                      variant="ghost"
-                      size="icon"
-                      className="text-primary-500 hover:text-primary-700"
-                      onClick={() => setSelectedPump(pump)}
-                    >
-                      <Eye className="h-5 w-5" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-500 hover:text-primary-700"
+                        onClick={() => setSelectedPump(pump)}
+                      >
+                        <Eye className="h-5 w-5" />
+                      </Button>
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-500 hover:text-primary-700"
+                        onClick={() => setEditingPump(pump)}
+                      >
+                        <Edit className="h-5 w-5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
                 
@@ -228,6 +260,25 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
               Close
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Pump Dialog */}
+      <Dialog open={!!editingPump} onOpenChange={() => setEditingPump(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Pump: {editingPump?.pumpId}</DialogTitle>
+            <DialogDescription>
+              Update the pump system information.
+            </DialogDescription>
+          </DialogHeader>
+          {editingPump && (
+            <PumpForm 
+              initialData={editingPump}
+              onSubmit={handleEditPump}
+              isSubmitting={updatePumpMutation.isPending}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </Card>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye } from "lucide-react";
+import { Plus, Eye, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ interface CoolingDetailProps {
 const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState<CoolingSystem | null>(null);
+  const [editingSystem, setEditingSystem] = useState<CoolingSystem | null>(null);
   
   const queryClient = useQueryClient();
   

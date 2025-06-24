@@ -336,6 +336,25 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Edit AHU Dialog */}
+      <Dialog open={!!editingAhu} onOpenChange={() => setEditingAhu(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit AHU: {editingAhu?.ahuId}</DialogTitle>
+            <DialogDescription>
+              Update the air handling unit information.
+            </DialogDescription>
+          </DialogHeader>
+          {editingAhu && (
+            <AhuForm 
+              initialData={editingAhu}
+              onSubmit={handleEditAhu}
+              isSubmitting={updateAhuMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };
