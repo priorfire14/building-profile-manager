@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye } from "lucide-react";
+import { Plus, Eye, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ interface PumpDetailProps {
 const PumpDetail = ({ buildingId }: PumpDetailProps) => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedPump, setSelectedPump] = useState<Pump | null>(null);
+  const [editingPump, setEditingPump] = useState<Pump | null>(null);
   
   const queryClient = useQueryClient();
   

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye } from "lucide-react";
+import { Plus, Eye, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ interface AhuDetailProps {
 const AhuDetail = ({ buildingId }: AhuDetailProps) => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedAhu, setSelectedAhu] = useState<AirHandlingUnit | null>(null);
+  const [editingAhu, setEditingAhu] = useState<AirHandlingUnit | null>(null);
   
   const queryClient = useQueryClient();
   
@@ -41,6 +42,16 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
       setIsAddDialogOpen(false);
     }
   });
+
+  const updateAhuMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number, data: Partial<AirHandlingUnit> }) => {
+      return apiRequest("PATCH", `/api/ahus/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+      setEditingAhu(null);
+    }
+  });
   
   const handleAddAhu = async (formData: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
@@ -50,6 +61,18 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
       });
     } catch (error) {
       console.error("Error adding AHU:", error);
+    }
+  };
+
+  const handleEditAhu = async (formData: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (!editingAhu) return;
+    try {
+      await updateAhuMutation.mutateAsync({
+        id: editingAhu.id,
+        data: formData
+      });
+    } catch (error) {
+      console.error("Error updating AHU:", error);
     }
   };
   
@@ -99,14 +122,24 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                     <Badge className="mr-2 bg-green-100 text-green-800">
                       {ahu.systemType || 'Unknown System'}
                     </Badge>
-                    <Button 
-                      variant="ghost"
-                      size="icon"
-                      className="text-primary-500 hover:text-primary-700"
-                      onClick={() => setSelectedAhu(ahu)}
-                    >
-                      <Eye className="h-5 w-5" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-500 hover:text-primary-700"
+                        onClick={() => setSelectedAhu(ahu)}
+                      >
+                        <Eye className="h-5 w-5" />
+                      </Button>
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-500 hover:text-primary-700"
+                        onClick={() => setEditingAhu(ahu)}
+                      >
+                        <Edit className="h-5 w-5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
                 
