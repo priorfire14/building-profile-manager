@@ -31,6 +31,9 @@ export async function generateExcelReport(buildingId: number) {
       { property: 'Floors', value: data.building.floors || 'N/A' },
       { property: 'Operating Hours Start', value: data.building.operatingHoursStart || 'N/A' },
       { property: 'Operating Hours End', value: data.building.operatingHoursEnd || 'N/A' },
+      { property: 'Occupant Density', value: data.building.occupantDensity || 'N/A' },
+      { property: 'Control Sequence', value: data.building.controlSequence || 'N/A' },
+      { property: 'Biggest Energy Opportunity/Issues', value: data.building.energyOpportunities || 'N/A' },
       { property: 'Status', value: data.building.status || 'N/A' }
     ];
     buildingWorksheet.addRows(buildingRows);

@@ -15,6 +15,8 @@ export const buildings = pgTable("buildings", {
   operatingHoursEnd: text("operating_hours_end"),
   occupantDensity: text("occupant_density"),
   buildingPhoto: text("building_photo"),
+  controlSequence: text("control_sequence"),
+  energyOpportunities: text("energy_opportunities"),
   status: text("status").default("incomplete"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

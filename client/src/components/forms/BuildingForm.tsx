@@ -52,6 +52,8 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
       operatingHoursEnd: initialData?.operatingHoursEnd || "",
       occupantDensity: initialData?.occupantDensity || "",
       buildingPhoto: initialData?.buildingPhoto || "",
+      controlSequence: initialData?.controlSequence || "",
+      energyOpportunities: initialData?.energyOpportunities || "",
       status: initialData?.status || "incomplete",
     },
   });
