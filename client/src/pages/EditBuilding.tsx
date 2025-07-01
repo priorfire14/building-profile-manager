@@ -381,7 +381,7 @@ const EditBuilding = () => {
       </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 w-full mb-6">
+        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 w-full mb-6">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="ahu">AHUs</TabsTrigger>
           <TabsTrigger value="pumps">Pumps</TabsTrigger>
@@ -389,6 +389,7 @@ const EditBuilding = () => {
           <TabsTrigger value="heating">Heating</TabsTrigger>
           <TabsTrigger value="zones">Zones</TabsTrigger>
           <TabsTrigger value="energy">Energy</TabsTrigger>
+          <TabsTrigger value="documents">Attachments</TabsTrigger>
         </TabsList>
         
         <TabsContent value="general">

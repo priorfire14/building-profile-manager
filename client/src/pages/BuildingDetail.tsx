@@ -22,6 +22,7 @@ import HeatingDetail from "@/components/building/HeatingDetail";
 import ZoneControlDetail from "@/components/building/ZoneControlDetail";
 import EnergyUsageDetail from "@/components/building/EnergyUsageDetail";
 import MaintenanceDetail from "@/components/building/MaintenanceDetail";
+import DocumentDetail from "@/components/building/DocumentDetail";
 
 const BuildingDetail = () => {
   const [, setLocation] = useLocation();
@@ -223,6 +224,9 @@ const BuildingDetail = () => {
           </TabsTrigger>
           <TabsTrigger value="maintenance" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
             Maintenance
+          </TabsTrigger>
+          <TabsTrigger value="documents" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Attachments
           </TabsTrigger>
         </TabsList>
         
