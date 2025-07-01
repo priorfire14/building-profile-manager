@@ -71,6 +71,13 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  // Document attachment operations
+  getDocumentsByBuildingId(buildingId: number): Promise<DocumentAttachment[]>;
+  getDocument(id: number): Promise<DocumentAttachment | undefined>;
+  createDocument(document: InsertDocumentAttachment): Promise<DocumentAttachment>;
+  updateDocument(id: number, document: Partial<DocumentAttachment>): Promise<DocumentAttachment | undefined>;
+  deleteDocument(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -83,6 +90,7 @@ export class MemStorage implements IStorage {
   private energyUsages: Map<number, EnergyUsage>;
   private maintenances: Map<number, Maintenance>;
   private users: Map<number, User>;
+  private documents: Map<number, DocumentAttachment>;
   
   private buildingId: number;
   private ahuId: number;
@@ -93,6 +101,7 @@ export class MemStorage implements IStorage {
   private energyUsageId: number;
   private maintenanceId: number;
   private userId: number;
+  private documentId: number;
 
   constructor() {
     this.buildings = new Map();
@@ -104,6 +113,7 @@ export class MemStorage implements IStorage {
     this.energyUsages = new Map();
     this.maintenances = new Map();
     this.users = new Map();
+    this.documents = new Map();
     
     this.buildingId = 1;
     this.ahuId = 1;
@@ -114,6 +124,7 @@ export class MemStorage implements IStorage {
     this.energyUsageId = 1;
     this.maintenanceId = 1;
     this.userId = 1;
+    this.documentId = 1;
     
     // Add a default user
     this.createUser({

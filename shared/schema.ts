@@ -151,6 +151,22 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Document attachments schema
+export const documentAttachments = pgTable("document_attachments", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  fileName: text("file_name").notNull(),
+  originalName: text("original_name").notNull(),
+  fileType: text("file_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  filePath: text("file_path").notNull(),
+  category: text("category").notNull(), // 'control_drawings', 'specifications', 'manuals', 'photos', 'other'
+  description: text("description"),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertBuildingSchema = createInsertSchema(buildings).omit({
   id: true,
@@ -206,6 +222,12 @@ export const insertUserSchema = createInsertSchema(users).omit({
   updatedAt: true,
 });
 
+export const insertDocumentAttachmentSchema = createInsertSchema(documentAttachments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type Building = typeof buildings.$inferSelect;
 export type InsertBuilding = z.infer<typeof insertBuildingSchema>;
@@ -233,3 +255,6 @@ export type InsertMaintenance = z.infer<typeof insertMaintenanceSchema>;
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type DocumentAttachment = typeof documentAttachments.$inferSelect;
+export type InsertDocumentAttachment = z.infer<typeof insertDocumentAttachmentSchema>;
