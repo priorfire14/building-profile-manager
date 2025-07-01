@@ -1,5 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import { existsSync, mkdirSync } from "fs";
+import { join } from "path";
 import { storage } from "./storage";
 import { z } from "zod";
 import {
@@ -11,7 +14,8 @@ import {
   insertZoneControlSchema,
   insertEnergyUsageSchema,
   insertMaintenanceSchema,
-  insertUserSchema
+  insertUserSchema,
+  insertDocumentAttachmentSchema
 } from "@shared/schema";
 
 // Helper function to validate request body
@@ -572,6 +576,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     };
     
     res.json(exportData);
+  });
+
+  // Document attachment routes
+  const uploadsDir = join(process.cwd(), 'uploads');
+  if (!existsSync(uploadsDir)) {
+    mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  const upload = multer({
+    dest: uploadsDir,
+    limits: {
+      fileSize: 50 * 1024 * 1024, // 50MB limit
+    },
+    fileFilter: (req, file, cb) => {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf', 
+                           'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                           'application/dwg', 'application/dxf'];
+      cb(null, allowedTypes.includes(file.mimetype));
+    }
+  });
+
+  // Get documents for a building
+  app.get("/api/buildings/:buildingId/documents", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const documents = await storage.getDocumentsByBuildingId(buildingId);
+      res.json(documents);
+    } catch (error) {
+      console.error("Error fetching documents:", error);
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
+  // Upload document
+  app.post("/api/buildings/:buildingId/documents/upload", upload.single('file'), async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const { category, description } = req.body;
+      if (!category) {
+        return res.status(400).json({ message: "Category is required" });
+      }
+
+      const documentData = {
+        buildingId,
+        fileName: req.file.filename,
+        originalName: req.file.originalname,
+        fileType: req.file.mimetype,
+        fileSize: req.file.size,
+        filePath: req.file.path,
+        category,
+        description: description || null,
+        uploadedAt: new Date()
+      };
+
+      const newDocument = await storage.createDocument(documentData);
+      res.status(201).json(newDocument);
+    } catch (error) {
+      console.error("Error uploading document:", error);
+      res.status(500).json({ message: "Failed to upload document" });
+    }
+  });
+
+  // Download document
+  app.get("/api/documents/:id/download", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid document ID" });
+      }
+
+      const document = await storage.getDocument(id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      res.download(document.filePath, document.originalName);
+    } catch (error) {
+      console.error("Error downloading document:", error);
+      res.status(500).json({ message: "Failed to download document" });
+    }
+  });
+
+  // Delete document
+  app.delete("/api/documents/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid document ID" });
+      }
+
+      const deleted = await storage.deleteDocument(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      res.json({ message: "Document deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting document:", error);
+      res.status(500).json({ message: "Failed to delete document" });
+    }
   });
 
   const httpServer = createServer(app);

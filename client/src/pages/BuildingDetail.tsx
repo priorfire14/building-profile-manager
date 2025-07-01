@@ -253,6 +253,10 @@ const BuildingDetail = () => {
         <TabsContent value="maintenance" className="mt-0">
           <MaintenanceDetail buildingId={buildingId} />
         </TabsContent>
+
+        <TabsContent value="documents">
+          <DocumentDetail buildingId={buildingId} />
+        </TabsContent>
       </Tabs>
     </div>
   );
