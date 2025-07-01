@@ -16,6 +16,7 @@ import HeatingForm from "@/components/forms/HeatingForm";
 import ZoneControlForm from "@/components/forms/ZoneControlForm";
 import EnergyForm from "@/components/forms/EnergyForm";
 import MaintenanceForm from "@/components/forms/MaintenanceForm";
+import DocumentDetail from "@/components/building/DocumentDetail";
 import { 
   Building,
   AirHandlingUnit,
@@ -634,6 +635,10 @@ const EditBuilding = () => {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="documents">
+          <DocumentDetail buildingId={buildingId} />
         </TabsContent>
       </Tabs>
     </div>
