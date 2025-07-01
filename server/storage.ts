@@ -8,8 +8,9 @@ import {
   EnergyUsage, InsertEnergyUsage,
   Maintenance, InsertMaintenance,
   User, InsertUser,
+  DocumentAttachment, InsertDocumentAttachment,
   buildings, airHandlingUnits, pumps, coolingSystems, 
-  heatingSystems, zoneControls, energyUsage, maintenance, users
+  heatingSystems, zoneControls, energyUsage, maintenance, users, documentAttachments
 } from '@shared/schema';
 import { db } from "./db";
 import { eq } from "drizzle-orm";
@@ -637,9 +638,40 @@ export class MemStorage implements IStorage {
     this.users.set(id, newUser);
     return newUser;
   }
+
+  // Document attachment operations
+  async getDocumentsByBuildingId(buildingId: number): Promise<DocumentAttachment[]> {
+    return Array.from(this.documents.values()).filter(doc => doc.buildingId === buildingId);
+  }
+
+  async getDocument(id: number): Promise<DocumentAttachment | undefined> {
+    return this.documents.get(id);
+  }
+
+  async createDocument(document: InsertDocumentAttachment): Promise<DocumentAttachment> {
+    const newDocument: DocumentAttachment = {
+      id: this.documentId++,
+      ...document,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.documents.set(newDocument.id, newDocument);
+    return newDocument;
+  }
+
+  async updateDocument(id: number, documentData: Partial<DocumentAttachment>): Promise<DocumentAttachment | undefined> {
+    const existingDocument = this.documents.get(id);
+    if (!existingDocument) return undefined;
+    
+    const updatedDocument = { ...existingDocument, ...documentData, updatedAt: new Date() };
+    this.documents.set(id, updatedDocument);
+    return updatedDocument;
+  }
+
+  async deleteDocument(id: number): Promise<boolean> {
+    return this.documents.delete(id);
+  }
 }
-
-
 
 // Database Storage implementation
 export class DatabaseStorage implements IStorage {
@@ -863,6 +895,34 @@ export class DatabaseStorage implements IStorage {
   async createUser(user: InsertUser): Promise<User> {
     const [newUser] = await db.insert(users).values(user).returning();
     return newUser;
+  }
+
+  // Document attachment operations
+  async getDocumentsByBuildingId(buildingId: number): Promise<DocumentAttachment[]> {
+    return db.select().from(documentAttachments).where(eq(documentAttachments.buildingId, buildingId));
+  }
+
+  async getDocument(id: number): Promise<DocumentAttachment | undefined> {
+    const results = await db.select().from(documentAttachments).where(eq(documentAttachments.id, id));
+    return results[0];
+  }
+
+  async createDocument(documentData: InsertDocumentAttachment): Promise<DocumentAttachment> {
+    const [newDocument] = await db.insert(documentAttachments).values(documentData).returning();
+    return newDocument;
+  }
+
+  async updateDocument(id: number, documentData: Partial<DocumentAttachment>): Promise<DocumentAttachment | undefined> {
+    const results = await db.update(documentAttachments)
+      .set({ ...documentData, updatedAt: new Date() })
+      .where(eq(documentAttachments.id, id))
+      .returning();
+    return results[0];
+  }
+
+  async deleteDocument(id: number): Promise<boolean> {
+    const result = await db.delete(documentAttachments).where(eq(documentAttachments.id, id));
+    return result.rowCount > 0;
   }
 }
 
