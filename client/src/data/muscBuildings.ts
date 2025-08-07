@@ -150,11 +150,11 @@ export const muscBuildingsData: MUSCBuildingData[] = [
     name: "Ashley River Tower",
     code: "ART",
     type: "Medical",
-    yearBuilt: 1980,
-    squareFootage: 300000,
-    floors: 9,
+    yearBuilt: 2008,
+    squareFootage: 800000,
+    floors: 12,
     location: "125 Doughty Street",
-    description: "Clinical and administrative offices",
+    description: "Patient care tower with nearly 800 licensed beds serving digestive health, heart and vascular care, and cancer care. Features private rooms, concierge service, valet parking, family lounges, wireless capabilities, retail shops and dining. Houses the Digestive Disease Center, Heart and Vascular Center, and Emergency Department.",
     status: "Active"
   },
   {

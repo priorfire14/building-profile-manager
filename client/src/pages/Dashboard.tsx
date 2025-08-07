@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Plus, Upload } from "lucide-react";
+import { Search, Plus, Upload, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,11 +9,26 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import StatsOverview from "@/components/building/StatsOverview";
 import BuildingList from "@/components/building/BuildingList";
 import BulkBuildingImport from "@/components/building/BulkBuildingImport";
+import QuickBuildingAdd from "@/components/building/QuickBuildingAdd";
 import { Building } from "@shared/schema";
 
 const Dashboard = () => {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  
+  // Pre-fill Ashley River Tower data
+  const ashleyRiverTowerData = {
+    name: "Ashley River Tower",
+    code: "ART",
+    type: "Medical",
+    yearBuilt: 2008,
+    squareFootage: 800000,
+    floors: 12,
+    location: "125 Doughty Street",
+    description: "Patient care tower with nearly 800 licensed beds serving digestive health, heart and vascular care, and cancer care. Features private rooms, concierge service, valet parking, family lounges, wireless capabilities, retail shops and dining. Houses the Digestive Disease Center, Heart and Vascular Center, and Emergency Department.",
+    status: "Active"
+  };
   
   const { data: buildings, isLoading, error } = useQuery<Building[]>({
     queryKey: ['/api/buildings'],
@@ -50,6 +65,15 @@ const Dashboard = () => {
             <Search className="h-5 w-5 text-neutral-400 absolute left-3 top-2.5" />
           </div>
           
+          <Button
+            onClick={() => setShowQuickAdd(true)}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <Building2 className="h-4 w-4" />
+            Add Ashley River Tower
+          </Button>
+
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2">
@@ -108,6 +132,16 @@ const Dashboard = () => {
         </div>
       ) : (
         <BuildingList buildings={filteredBuildings || []} />
+      )}
+
+      {/* Quick Add Dialog */}
+      {showQuickAdd && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <QuickBuildingAdd 
+            onClose={() => setShowQuickAdd(false)}
+            initialData={ashleyRiverTowerData}
+          />
+        </div>
       )}
     </div>
   );
