@@ -37,14 +37,14 @@ export const muscBuildingsData: MUSCBuildingData[] = [
     status: "Active"
   },
   {
-    name: "Children's Hospital",
-    code: "CH",
+    name: "Shawn Jenkins Children's Hospital and Pearl Tourville Women's Pavilion",
+    code: "SJCH",
     type: "Medical",
     yearBuilt: 2017,
     squareFootage: 625000,
     floors: 10,
     location: "10 McClennan Banks Drive",
-    description: "Shawn Jenkins Children's Hospital and Pearl Tourville Women's Pavilion",
+    description: "State-of-the-art 250 bed hospital serving pediatrics and obstetrics. Features the state's largest Level 4 NICU with over 80 licensed beds, 70 cancer and medical-surgical beds, 57 PICU and cardiac ICU beds, 17 Labor & Delivery rooms, 36 mother/baby post-partum rooms, 2 obstetrical operating suites, Children's Emergency Room, indoor/outdoor play areas, family respite areas with showers and laundry facilities, and dedicated cafeteria overlooking the Ashley River.",
     status: "Active"
   },
   {

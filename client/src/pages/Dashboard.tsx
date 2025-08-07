@@ -17,16 +17,16 @@ const Dashboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   
-  // Pre-fill Ashley River Tower data
-  const ashleyRiverTowerData = {
-    name: "Ashley River Tower",
-    code: "ART",
+  // Pre-fill Children's Hospital data
+  const childrensHospitalData = {
+    name: "Shawn Jenkins Children's Hospital and Pearl Tourville Women's Pavilion",
+    code: "SJCH",
     type: "Medical",
-    yearBuilt: 2008,
-    squareFootage: 800000,
-    floors: 12,
-    location: "125 Doughty Street",
-    description: "Patient care tower with nearly 800 licensed beds serving digestive health, heart and vascular care, and cancer care. Features private rooms, concierge service, valet parking, family lounges, wireless capabilities, retail shops and dining. Houses the Digestive Disease Center, Heart and Vascular Center, and Emergency Department.",
+    yearBuilt: 2017,
+    squareFootage: 625000,
+    floors: 10,
+    location: "10 McClennan Banks Drive",
+    description: "State-of-the-art 250 bed hospital serving pediatrics and obstetrics. Features the state's largest Level 4 NICU with over 80 licensed beds, 70 cancer and medical-surgical beds, 57 PICU and cardiac ICU beds, 17 Labor & Delivery rooms, 36 mother/baby post-partum rooms, 2 obstetrical operating suites, Children's Emergency Room, indoor/outdoor play areas, family respite areas with showers and laundry facilities, and dedicated cafeteria overlooking the Ashley River.",
     status: "Active"
   };
   
@@ -71,7 +71,7 @@ const Dashboard = () => {
             className="flex items-center gap-2"
           >
             <Building2 className="h-4 w-4" />
-            Add Ashley River Tower
+            Add Children's Hospital
           </Button>
 
           <Dialog>
@@ -139,7 +139,7 @@ const Dashboard = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <QuickBuildingAdd 
             onClose={() => setShowQuickAdd(false)}
-            initialData={ashleyRiverTowerData}
+            initialData={childrensHospitalData}
           />
         </div>
       )}
