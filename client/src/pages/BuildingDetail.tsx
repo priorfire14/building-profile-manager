@@ -6,10 +6,11 @@ import {
   Edit, 
   FileDown, 
   Printer,
-  Building
+  Building,
+  Info
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +28,7 @@ import DocumentDetail from "@/components/building/DocumentDetail";
 const BuildingDetail = () => {
   const [, setLocation] = useLocation();
   const [, params] = useRoute("/buildings/:id");
-  const [activeTab, setActiveTab] = useState("air-handling-units");
+  const [activeTab, setActiveTab] = useState("about");
   
   const buildingId = params?.id ? parseInt(params.id) : 0;
   
@@ -204,6 +205,9 @@ const BuildingDetail = () => {
       {/* Equipment Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
         <TabsList className="mb-4 border-b border-neutral-200 w-full h-auto flex overflow-x-auto">
+          <TabsTrigger value="about" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            About
+          </TabsTrigger>
           <TabsTrigger value="air-handling-units" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
             Air Handling Units
           </TabsTrigger>
@@ -229,6 +233,45 @@ const BuildingDetail = () => {
             Attachments
           </TabsTrigger>
         </TabsList>
+        
+        <TabsContent value="about" className="mt-0">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3 mb-4">
+                <Info className="h-5 w-5 text-primary-500" />
+                <h3 className="text-lg font-semibold text-neutral-900">Building Information</h3>
+              </div>
+              
+              {building.location && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-medium text-neutral-500 mb-1">Location</h4>
+                  <p className="text-neutral-900">{building.location}</p>
+                </div>
+              )}
+              
+              {building.description && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-medium text-neutral-500 mb-2">Description</h4>
+                  <div className="prose prose-sm max-w-none">
+                    <p className="text-neutral-700 leading-relaxed whitespace-pre-line">
+                      {building.description}
+                    </p>
+                  </div>
+                </div>
+              )}
+              
+              {!building.description && !building.location && (
+                <div className="text-center py-8">
+                  <Info className="h-12 w-12 text-neutral-300 mx-auto mb-4" />
+                  <p className="text-neutral-500">No additional building information available.</p>
+                  <p className="text-sm text-neutral-400 mt-1">
+                    Edit the building profile to add a description and location details.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
         
         <TabsContent value="air-handling-units" className="mt-0">
           <AhuDetail buildingId={buildingId} />
