@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import StatsOverview from "@/components/building/StatsOverview";
 import BuildingList from "@/components/building/BuildingList";
+import BulkBuildingImport from "@/components/building/BulkBuildingImport";
 import { Building } from "@shared/schema";
 
 const Dashboard = () => {
@@ -47,6 +49,25 @@ const Dashboard = () => {
             />
             <Search className="h-5 w-5 text-neutral-400 absolute left-3 top-2.5" />
           </div>
+          
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="flex items-center gap-2">
+                <Upload className="h-4 w-4" />
+                Bulk Import
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Import Multiple Buildings</DialogTitle>
+                <DialogDescription>
+                  Add multiple buildings from your MUSC Facilities data with photos and square footage information.
+                </DialogDescription>
+              </DialogHeader>
+              <BulkBuildingImport />
+            </DialogContent>
+          </Dialog>
+
           <Button
             onClick={handleNewBuilding}
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
