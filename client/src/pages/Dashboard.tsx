@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Plus, Upload, Building2 } from "lucide-react";
+import { Search, Plus, Upload, Building2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,12 +10,14 @@ import StatsOverview from "@/components/building/StatsOverview";
 import BuildingList from "@/components/building/BuildingList";
 import BulkBuildingImport from "@/components/building/BulkBuildingImport";
 import QuickBuildingAdd from "@/components/building/QuickBuildingAdd";
+import CSVBuildingImport from "@/components/building/CSVBuildingImport";
 import { Building } from "@shared/schema";
 
 const Dashboard = () => {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [showCSVImport, setShowCSVImport] = useState(false);
   
   // Pre-fill Children's Hospital data
   const childrensHospitalData = {
@@ -72,6 +74,15 @@ const Dashboard = () => {
           >
             <Building2 className="h-4 w-4" />
             Add Children's Hospital
+          </Button>
+
+          <Button
+            onClick={() => setShowCSVImport(true)}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <FileText className="h-4 w-4" />
+            CSV Import
           </Button>
 
           <Dialog>
@@ -141,6 +152,23 @@ const Dashboard = () => {
             onClose={() => setShowQuickAdd(false)}
             initialData={childrensHospitalData}
           />
+        </div>
+      )}
+
+      {/* CSV Import Dialog */}
+      {showCSVImport && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-lg max-w-6xl w-full max-h-[90vh] overflow-y-auto m-4">
+            <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center">
+              <h2 className="text-xl font-semibold">CSV Building Import</h2>
+              <Button variant="ghost" onClick={() => setShowCSVImport(false)}>
+                ×
+              </Button>
+            </div>
+            <div className="p-4">
+              <CSVBuildingImport />
+            </div>
+          </div>
         </div>
       )}
     </div>
