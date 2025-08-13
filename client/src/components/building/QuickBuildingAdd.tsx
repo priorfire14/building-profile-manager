@@ -99,10 +99,10 @@ const QuickBuildingAdd = ({ onClose, initialData }: QuickBuildingAddProps) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!buildingData.name || !buildingData.code) {
+    if (!buildingData.name.trim()) {
       toast({
         title: "Missing required fields",
-        description: "Please fill in building name and code.",
+        description: "Please fill in building name.",
         variant: "destructive"
       });
       return;
@@ -144,7 +144,7 @@ const QuickBuildingAdd = ({ onClose, initialData }: QuickBuildingAddProps) => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="code">Building Code *</Label>
+              <Label htmlFor="code">Building Code (Optional)</Label>
               <Input
                 id="code"
                 value={buildingData.code}

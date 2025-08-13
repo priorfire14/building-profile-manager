@@ -39,8 +39,8 @@ const Dashboard = () => {
   // Filter buildings based on search query
   const filteredBuildings = buildings?.filter(building => 
     building.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    building.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    building.type.toLowerCase().includes(searchQuery.toLowerCase())
+    (building.code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (building.type || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
   
   const handleNewBuilding = () => {
