@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Edit, FileText } from "lucide-react";
+import { Eye, Edit, FileText, ChevronUp, ChevronDown } from "lucide-react";
 import { Building } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
@@ -28,15 +28,55 @@ interface BuildingListProps {
   buildings: Building[];
 }
 
+type SortField = 'name' | 'code' | 'type' | 'squareFootage' | 'status';
+type SortDirection = 'asc' | 'desc';
+
 const BuildingList = ({ buildings }: BuildingListProps) => {
   const [, setLocation] = useLocation();
   const [page, setPage] = useState(1);
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const pageSize = 16;
   
+  // Sorting logic
+  const sortedBuildings = [...buildings].sort((a, b) => {
+    let aVal: string | number = '';
+    let bVal: string | number = '';
+
+    switch (sortField) {
+      case 'name':
+        aVal = a.name.toLowerCase();
+        bVal = b.name.toLowerCase();
+        break;
+      case 'code':
+        aVal = (a.code || '').toLowerCase();
+        bVal = (b.code || '').toLowerCase();
+        break;
+      case 'type':
+        aVal = a.type.toLowerCase();
+        bVal = b.type.toLowerCase();
+        break;
+      case 'squareFootage':
+        aVal = a.squareFootage || 0;
+        bVal = b.squareFootage || 0;
+        break;
+      case 'status':
+        aVal = (a.status || '').toLowerCase();
+        bVal = (b.status || '').toLowerCase();
+        break;
+    }
+
+    if (sortDirection === 'asc') {
+      return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+    } else {
+      return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+    }
+  });
+
   const startIndex = (page - 1) * pageSize;
   const endIndex = startIndex + pageSize;
-  const paginatedBuildings = buildings.slice(startIndex, endIndex);
-  const totalPages = Math.ceil(buildings.length / pageSize);
+  const paginatedBuildings = sortedBuildings.slice(startIndex, endIndex);
+  const totalPages = Math.ceil(sortedBuildings.length / pageSize);
   
   const getStatusBadgeClass = (status: string) => {
     switch (status.toLowerCase()) {
@@ -70,6 +110,25 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
     }
   };
 
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+    setPage(1); // Reset to first page when sorting
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return null;
+    }
+    return sortDirection === 'asc' ? 
+      <ChevronUp className="h-4 w-4" /> : 
+      <ChevronDown className="h-4 w-4" />;
+  };
+
   return (
     <Card className="shadow-sm">
       <CardHeader className="border-b border-neutral-200 bg-neutral-50">
@@ -81,11 +140,56 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
           <Table>
             <TableHeader className="bg-neutral-50">
               <TableRow>
-                <TableHead>Building</TableHead>
-                <TableHead>Code</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Size (sq.ft)</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    className="h-auto p-0 font-medium flex items-center gap-2 hover:bg-transparent"
+                    onClick={() => handleSort('name')}
+                  >
+                    Building
+                    {getSortIcon('name')}
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    className="h-auto p-0 font-medium flex items-center gap-2 hover:bg-transparent"
+                    onClick={() => handleSort('code')}
+                  >
+                    Code
+                    {getSortIcon('code')}
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    className="h-auto p-0 font-medium flex items-center gap-2 hover:bg-transparent"
+                    onClick={() => handleSort('type')}
+                  >
+                    Type
+                    {getSortIcon('type')}
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    className="h-auto p-0 font-medium flex items-center gap-2 hover:bg-transparent"
+                    onClick={() => handleSort('squareFootage')}
+                  >
+                    Size (sq.ft)
+                    {getSortIcon('squareFootage')}
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    className="h-auto p-0 font-medium flex items-center gap-2 hover:bg-transparent"
+                    onClick={() => handleSort('status')}
+                  >
+                    Status
+                    {getSortIcon('status')}
+                  </Button>
+                </TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
