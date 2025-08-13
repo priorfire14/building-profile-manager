@@ -31,7 +31,7 @@ interface BuildingListProps {
 const BuildingList = ({ buildings }: BuildingListProps) => {
   const [, setLocation] = useLocation();
   const [page, setPage] = useState(1);
-  const pageSize = 4;
+  const pageSize = 16;
   
   const startIndex = (page - 1) * pageSize;
   const endIndex = startIndex + pageSize;
@@ -115,7 +115,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
                         <div className="ml-4">
                           <div className="text-sm font-medium text-neutral-900">{building.name}</div>
                           <div className="text-sm text-neutral-500">
-                            Updated {new Date(building.updatedAt).toLocaleDateString()}
+                            Updated {building.updatedAt ? new Date(building.updatedAt).toLocaleDateString() : 'N/A'}
                           </div>
                         </div>
                       </div>

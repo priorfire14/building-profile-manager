@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -103,6 +103,33 @@ const EditBuilding = () => {
       });
     }
   });
+
+  // Delete Building Mutation
+  const deleteBuildingMutation = useMutation({
+    mutationFn: () => {
+      return apiRequest("DELETE", `/api/buildings/${buildingId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/buildings'] });
+      toast({
+        title: "Building deleted successfully",
+      });
+      setLocation("/");
+    },
+    onError: (error) => {
+      toast({
+        title: "Error deleting building",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleDeleteBuilding = () => {
+    if (window.confirm(`Are you sure you want to delete "${building?.name}"? This action cannot be undone.`)) {
+      deleteBuildingMutation.mutate();
+    }
+  };
   
   // Update AHU Mutation
   const updateAhuMutation = useMutation({
@@ -369,15 +396,27 @@ const EditBuilding = () => {
   
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center mb-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center">
+          <Button 
+            variant="ghost" 
+            className="mr-4 text-primary-500 hover:text-primary-700"
+            onClick={() => setLocation(`/buildings/${buildingId}`)}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h2 className="text-2xl font-bold text-neutral-900">Edit {building.name}</h2>
+        </div>
+        
         <Button 
-          variant="ghost" 
-          className="mr-4 text-primary-500 hover:text-primary-700"
-          onClick={() => setLocation(`/buildings/${buildingId}`)}
+          variant="destructive"
+          onClick={handleDeleteBuilding}
+          disabled={deleteBuildingMutation.isPending}
+          className="flex items-center gap-2"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <Trash2 className="h-4 w-4" />
+          {deleteBuildingMutation.isPending ? "Deleting..." : "Delete Building"}
         </Button>
-        <h2 className="text-2xl font-bold text-neutral-900">Edit {building.name}</h2>
       </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
