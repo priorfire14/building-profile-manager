@@ -700,7 +700,7 @@ export class DatabaseStorage implements IStorage {
   
   async deleteBuilding(id: number): Promise<boolean> {
     const result = await db.delete(buildings).where(eq(buildings.id, id));
-    return result.count > 0;
+    return result.rowCount > 0;
   }
   
   // AHU operations
@@ -728,7 +728,7 @@ export class DatabaseStorage implements IStorage {
   
   async deleteAhu(id: number): Promise<boolean> {
     const result = await db.delete(airHandlingUnits).where(eq(airHandlingUnits.id, id));
-    return result.count > 0;
+    return result.rowCount > 0;
   }
   
   // Pump operations
@@ -756,7 +756,7 @@ export class DatabaseStorage implements IStorage {
   
   async deletePump(id: number): Promise<boolean> {
     const result = await db.delete(pumps).where(eq(pumps.id, id));
-    return result.count > 0;
+    return result.rowCount > 0;
   }
   
   // Cooling system operations
@@ -784,7 +784,7 @@ export class DatabaseStorage implements IStorage {
   
   async deleteCoolingSystem(id: number): Promise<boolean> {
     const result = await db.delete(coolingSystems).where(eq(coolingSystems.id, id));
-    return result.count > 0;
+    return result.rowCount > 0;
   }
   
   // Heating system operations
@@ -812,7 +812,7 @@ export class DatabaseStorage implements IStorage {
   
   async deleteHeatingSystem(id: number): Promise<boolean> {
     const result = await db.delete(heatingSystems).where(eq(heatingSystems.id, id));
-    return result.count > 0;
+    return result.rowCount > 0;
   }
   
   // Zone control operations
@@ -840,7 +840,7 @@ export class DatabaseStorage implements IStorage {
   
   async deleteZoneControl(id: number): Promise<boolean> {
     const result = await db.delete(zoneControls).where(eq(zoneControls.id, id));
-    return result.count > 0;
+    return result.rowCount > 0;
   }
   
   // Energy usage operations
