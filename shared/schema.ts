@@ -6,8 +6,8 @@ import { z } from "zod";
 export const buildings = pgTable("buildings", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  code: text("code").notNull(),
-  type: text("type").notNull(),
+  code: text("code"),
+  type: text("type"),
   yearBuilt: integer("year_built"),
   squareFootage: integer("square_footage"),
   floors: integer("floors"),

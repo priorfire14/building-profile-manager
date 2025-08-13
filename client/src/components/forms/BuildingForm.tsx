@@ -16,14 +16,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insertBuildingSchema, Building } from "@shared/schema";
 
-// Extend the schema with validation rules
+// Extend the schema with flexible validation rules for incomplete buildings
 const extendedBuildingSchema = insertBuildingSchema.extend({
-  name: z.string().min(2, {
-    message: "Building name must be at least 2 characters.",
+  name: z.string().min(1, {
+    message: "Building name is required.",
   }),
-  code: z.string().min(2, {
-    message: "Building code must be at least 2 characters.",
-  }),
+  code: z.string().optional(),
+  type: z.string().optional(),
   yearBuilt: z.number().int().positive().optional().nullable(),
   squareFootage: z.number().int().positive().optional().nullable(),
   floors: z.number().int().positive().optional().nullable(),
@@ -44,7 +43,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
     defaultValues: {
       name: initialData?.name || "",
       code: initialData?.code || "",
-      type: initialData?.type || "",
+      type: initialData?.type || "Academic", // Default type to avoid validation issues
       yearBuilt: initialData?.yearBuilt || null,
       squareFootage: initialData?.squareFootage || null,
       floors: initialData?.floors || null,
@@ -54,7 +53,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
       buildingPhoto: initialData?.buildingPhoto || "",
       controlSequence: initialData?.controlSequence || "",
       energyOpportunities: initialData?.energyOpportunities || "",
-      status: initialData?.status || "incomplete",
+      status: initialData?.status || "Incomplete",
     },
   });
 
@@ -119,7 +118,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
             name="code"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Building Code</FormLabel>
+                <FormLabel>Building Code (Optional)</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g. MH-001" {...field} />
                 </FormControl>
@@ -137,14 +136,14 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
             name="type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Building Type</FormLabel>
+                <FormLabel>Building Type (Optional)</FormLabel>
                 <Select
                   onValueChange={field.onChange}
                   defaultValue={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a building type" />
+                      <SelectValue placeholder="Select a building type (optional)" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
