@@ -68,15 +68,6 @@ const Dashboard = () => {
           </div>
           
           <Button
-            onClick={() => setShowQuickAdd(true)}
-            variant="outline"
-            className="flex items-center gap-2"
-          >
-            <Building2 className="h-4 w-4" />
-            Add Children's Hospital
-          </Button>
-
-          <Button
             onClick={() => setShowCSVImport(true)}
             variant="outline"
             className="flex items-center gap-2"
