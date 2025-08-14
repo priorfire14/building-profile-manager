@@ -7,7 +7,8 @@ import {
   FileDown, 
   Printer,
   Building,
-  Info
+  Info,
+  Upload
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,8 @@ import ZoneControlDetail from "@/components/building/ZoneControlDetail";
 import EnergyUsageDetail from "@/components/building/EnergyUsageDetail";
 import MaintenanceDetail from "@/components/building/MaintenanceDetail";
 import DocumentDetail from "@/components/building/DocumentDetail";
+import EquipmentPDFImport from "@/components/equipment/EquipmentPDFImport";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const BuildingDetail = () => {
   const [, setLocation] = useLocation();
@@ -197,6 +200,20 @@ const BuildingDetail = () => {
                 <Printer className="h-4 w-4 mr-2" />
                 Print Report
               </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Upload className="h-4 w-4 mr-2" />
+                    Import Equipment
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Import Equipment from PDF</DialogTitle>
+                  </DialogHeader>
+                  <EquipmentPDFImport buildingId={buildingId} />
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </div>

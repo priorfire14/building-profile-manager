@@ -4,6 +4,7 @@ import multer from "multer";
 import { existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { storage } from "./storage";
+import { PDFEquipmentParser } from "./pdfParser";
 import { z } from "zod";
 import {
   insertBuildingSchema,
@@ -26,6 +27,12 @@ function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
   }
   return result.data;
 }
+
+// Configure multer for file uploads
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Building routes
@@ -687,6 +694,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting document:", error);
       res.status(500).json({ message: "Failed to delete document" });
+    }
+  });
+
+  // Equipment PDF parsing route
+  app.post("/api/equipment/parse-pdf", upload.single('pdf'), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No PDF file provided" });
+      }
+
+      const parser = new PDFEquipmentParser();
+      const parsedEquipment = await parser.parsePDF(req.file.buffer);
+      
+      res.json(parsedEquipment);
+    } catch (error) {
+      console.error("Error parsing PDF:", error);
+      res.status(500).json({ 
+        message: "Failed to parse PDF", 
+        error: (error as Error).message 
+      });
     }
   });
 
