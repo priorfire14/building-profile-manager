@@ -207,9 +207,12 @@ const BuildingDetail = () => {
                     Import Equipment
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto" aria-describedby="equipment-import-description">
                   <DialogHeader>
                     <DialogTitle>Import Equipment from PDF</DialogTitle>
+                    <div id="equipment-import-description" className="text-sm text-gray-600">
+                      Upload PDF files containing facility condition assessments, equipment schedules, or maintenance reports to automatically extract HVAC equipment data.
+                    </div>
                   </DialogHeader>
                   <EquipmentPDFImport buildingId={buildingId} />
                 </DialogContent>

@@ -1,9 +1,12 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
-import { existsSync, mkdirSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from "fs";
 import { join } from "path";
-import { storage } from "./storage";
+import { DatabaseStorage } from "./storage";
+
+// Initialize storage instance
+const storage = new DatabaseStorage();
 import { PDFEquipmentParser } from "./pdfParser";
 import { z } from "zod";
 import {
@@ -28,10 +31,30 @@ function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
   return result.data;
 }
 
-// Configure multer for file uploads
+// Configure multer for file uploads - use disk storage temporarily then read to buffer
+const uploadStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = join(process.cwd(), 'uploads');
+    if (!existsSync(uploadDir)) {
+      mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    cb(null, `pdf-${Date.now()}-${file.originalname}`);
+  }
+});
+
 const upload = multer({ 
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
+  storage: uploadStorage,
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/pdf') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF files are allowed'), false);
+    }
+  }
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -697,24 +720,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Equipment PDF parsing route
-  app.post("/api/equipment/parse-pdf", upload.single('pdf'), async (req: Request, res: Response) => {
+  // Test route for equipment parsing
+  app.post("/api/equipment/test-parse", async (req: Request, res: Response) => {
     try {
+      const sampleText = `
+AHU-1    2010    Mechanical Room    TRANE Model AH123 25 Ton Air Handling Unit    Active
+P-1      2015    Basement          GRUNDFOS Pump 150 GPM Water System            Good
+CH-1     2008    Roof              CARRIER Chiller 100 Ton Cooling               Fair
+HW-1     2012    Boiler Room       WEIL-MCLAIN Boiler 500,000 BTU Heating        Good
+AHU-2    2018    Second Floor      YORK Unit 5000 CFM Air Handler                Active
+RTU-01   2019    Roof              Carrier 15 Ton Rooftop Unit Air Conditioning  Good
+Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller             Excellent
+      `;
+      
+      const parser = new PDFEquipmentParser();
+      const result = parser.testParseEquipment(sampleText);
+      res.json(result);
+    } catch (error) {
+      console.error("Test parsing error:", error);
+      res.status(500).json({ error: (error as Error).message });
+    }
+  });
+
+  // Equipment PDF parsing route
+  app.post("/api/equipment/parse-pdf", (req: Request, res: Response) => {
+    upload.single('pdf')(req, res, async (err) => {
+      if (err) {
+        console.error("Multer error:", err);
+        return res.status(400).json({ error: err.message });
+      }
+    try {
+      console.log("PDF upload request received");
+      console.log("File info:", req.file ? { 
+        originalname: req.file.originalname, 
+        size: req.file.size, 
+        mimetype: req.file.mimetype,
+        bufferLength: req.file.buffer?.length,
+        hasBuffer: !!req.file.buffer
+      } : "No file");
+      
       if (!req.file) {
         return res.status(400).json({ message: "No PDF file provided" });
       }
 
+      if (!req.file.path) {
+        return res.status(400).json({ 
+          message: "Invalid file path",
+          fileInfo: {
+            name: req.file.originalname,
+            size: req.file.size,
+            hasPath: !!req.file.path
+          }
+        });
+      }
+
+      // Read file from disk into buffer
+      const fileBuffer = readFileSync(req.file.path);
+      
+      // Clean up temporary file
+      unlinkSync(req.file.path);
+
       const parser = new PDFEquipmentParser();
-      const parsedEquipment = await parser.parsePDF(req.file.buffer);
+      const parsedEquipment = await parser.parsePDF(fileBuffer);
       
       res.json(parsedEquipment);
-    } catch (error) {
-      console.error("Error parsing PDF:", error);
-      res.status(500).json({ 
-        message: "Failed to parse PDF", 
-        error: (error as Error).message 
-      });
-    }
+      } catch (error) {
+        console.error("Error parsing PDF:", error);
+        res.status(500).json({ 
+          message: "Failed to parse PDF", 
+          error: (error as Error).message 
+        });
+      }
+    });
   });
 
   const httpServer = createServer(app);

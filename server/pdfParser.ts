@@ -12,39 +12,65 @@ interface ParsedEquipment {
 }
 
 export class PDFEquipmentParser {
+  // Test method to verify parsing logic with sample text
+  testParseEquipment(sampleText: string): ParsedEquipment {
+    return this.extractEquipment(sampleText);
+  }
   async parsePDF(buffer: Buffer): Promise<ParsedEquipment> {
     try {
+      if (!buffer || buffer.length === 0) {
+        throw new Error('Invalid PDF buffer provided');
+      }
+      
+      console.log(`Parsing PDF buffer of size: ${buffer.length} bytes`);
       const text = await this.extractTextFromPDF(buffer);
-      return this.extractEquipment(text);
+      console.log(`Extracted text length: ${text.length} characters`);
+      
+      const equipment = this.extractEquipment(text);
+      console.log(`Found equipment: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+      
+      return equipment;
     } catch (error) {
+      console.error('PDF parsing error:', error);
       throw new Error(`Failed to parse PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
   private async extractTextFromPDF(buffer: Buffer): Promise<string> {
     return new Promise((resolve, reject) => {
+      console.log(`Creating temp file for PDF of size: ${buffer.length}`);
+      
       // Save buffer to temporary file
       const tempPath = join('/tmp', `pdf_${Date.now()}.pdf`);
-      writeFileSync(tempPath, buffer);
+      
+      try {
+        writeFileSync(tempPath, buffer);
+        console.log(`Temp file created at: ${tempPath}`);
+      } catch (error) {
+        reject(new Error(`Failed to write temp file: ${(error as Error).message}`));
+        return;
+      }
 
       // Use Python script to extract text
-      const python = spawn('python3', ['-c', `
+      const pythonScript = `
 import sys
-sys.path.append('/usr/local/lib/python3.11/site-packages')
 import PyPDF2
-import sys
 
 try:
     with open('${tempPath}', 'rb') as file:
         reader = PyPDF2.PdfReader(file)
         text = ""
-        for page in reader.pages:
-            text += page.extract_text() + "\\n"
+        for page_num, page in enumerate(reader.pages):
+            page_text = page.extract_text()
+            text += page_text + "\\n"
+            print(f"Processed page {page_num + 1}, extracted {len(page_text)} characters", file=sys.stderr)
         print(text)
 except Exception as e:
-    print(f"Error: {str(e)}", file=sys.stderr)
+    print(f"Python Error: {str(e)}", file=sys.stderr)
     sys.exit(1)
-`]);
+`;
+
+      const python = spawn('python3', ['-c', pythonScript]);
 
       let output = '';
       let error = '';
@@ -165,15 +191,40 @@ except Exception as e:
   }
 
   private parseEquipmentLine(line: string): any | null {
-    // Split line into columns - this handles the FCA format structure
-    const parts = line.trim().split(/\s{2,}/); // Split on 2 or more spaces
-    
-    if (parts.length < 6) return null;
+    // More flexible parsing - handle different formats
+    const trimmedLine = line.trim();
+    if (trimmedLine.length < 10) return null;
 
-    // Extract data based on typical FCA format:
-    // ID | Year | Location | Description | Capacity | Condition | etc.
-    const [id, year, location, ...rest] = parts;
-    const description = rest.join(' ');
+    // Try different parsing approaches
+    // Approach 1: Space-separated columns (FCA format)
+    let parts = trimmedLine.split(/\s{2,}/);
+    let id, year, location, description;
+    
+    if (parts.length >= 3) {
+      const [idVal, yearVal, locationVal, ...rest] = parts;
+      id = idVal;
+      year = yearVal;
+      location = locationVal;
+      description = rest.join(' ');
+    } else {
+      // Approach 2: Simple space-separated (simpler formats)
+      parts = trimmedLine.split(/\s+/);
+      if (parts.length >= 3) {
+        id = parts[0];
+        year = null;
+        location = null;
+        description = trimmedLine;
+      } else {
+        return null;
+      }
+    }
+
+    // Use entire line as description if parsing fails
+    if (!description || description.trim().length === 0) {
+      description = trimmedLine;
+      id = id || 'UNKNOWN';
+      location = location || 'Unknown';
+    }
 
     // Extract capacity/size information from description
     const capacityMatch = description.match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*(ton|cfm|gpm|hp|btu|kw|kva)/i);
