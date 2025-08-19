@@ -25,6 +25,12 @@ export class PDFEquipmentParser {
       console.log(`Parsing PDF buffer of size: ${buffer.length} bytes`);
       const text = await this.extractTextFromPDF(buffer);
       console.log(`Extracted text length: ${text.length} characters`);
+    // Debug first 20 lines to understand format
+    const sampleLines = text.split('\n').slice(0, 30);
+    console.log('Sample lines from PDF:');
+    sampleLines.forEach((line, idx) => {
+      if (line.trim()) console.log(`${idx}: "${line}"`);
+    });
       
       const equipment = this.extractEquipment(text);
       console.log(`Found equipment: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
@@ -70,7 +76,7 @@ except Exception as e:
     sys.exit(1)
 `;
 
-      const python = spawn('python3', ['-c', pythonScript]);
+      const python = spawn('python3', ['pdf_extractor.py', tempPath]);
 
       let output = '';
       let error = '';
@@ -113,6 +119,8 @@ except Exception as e:
   private extractEquipment(text: string): ParsedEquipment {
     const lines = text.split('\n').filter(line => line.trim());
     
+    console.log(`Analyzing ${lines.length} lines from PDF`);
+    
     const result: ParsedEquipment = {
       ahus: [],
       pumps: [],
@@ -121,14 +129,26 @@ except Exception as e:
       errors: []
     };
 
-    // Equipment type patterns
+    // Equipment type patterns enhanced for FCA documents
     const ahuPatterns = [
       /air.*handling.*unit/i,
       /\bahu\b/i,
       /roof.*top.*unit/i,
       /\brtu\b/i,
+      /rooftop/i,
+      /packaged.*unit/i,
+      /hvac.*unit/i,
+      /unit.*heater/i,
+      /blower/i,
+      /commercial.*unit/i,
+      /split.*system/i,
+      /make.*up.*air/i,
+      /mau\b/i,
       /fan.*coil/i,
-      /ventilat/i
+      /ventilat/i,
+      /exhaust.*fan/i,
+      /supply.*fan/i,
+      /air.*handler/i
     ];
 
     const pumpPatterns = [
@@ -136,7 +156,14 @@ except Exception as e:
       /circulation/i,
       /booster/i,
       /centrifugal/i,
-      /water.*system/i
+      /water.*system/i,
+      /chilled.*water/i,
+      /hot.*water/i,
+      /condenser.*water/i,
+      /domestic.*water/i,
+      /fire.*pump/i,
+      /sump.*pump/i,
+      /well.*pump/i
     ];
 
     const coolingPatterns = [
@@ -145,7 +172,12 @@ except Exception as e:
       /condenser/i,
       /refriger/i,
       /a\/c|air.*condition/i,
-      /cool.*system/i
+      /cool.*system/i,
+      /dx.*coil/i,
+      /evaporator/i,
+      /split.*system.*cool/i,
+      /package.*cool/i,
+      /central.*cool/i
     ];
 
     const heatingPatterns = [
@@ -154,15 +186,35 @@ except Exception as e:
       /furnace/i,
       /heat.*pump/i,
       /heating.*system/i,
-      /radiator/i
+      /radiator/i,
+      /baseboard/i,
+      /unit.*heater/i,
+      /gas.*fired/i,
+      /electric.*heat/i,
+      /steam.*heat/i,
+      /hot.*water.*heat/i
     ];
 
+    // Debug: Look for lines containing equipment keywords
+    let potentialEquipmentLines = 0;
+    let parsedLineCount = 0;
+    
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
+      
+      // Debug: Count lines that might contain equipment
+      if (this.matchesPatterns(line, [...ahuPatterns, ...pumpPatterns, ...coolingPatterns, ...heatingPatterns])) {
+        potentialEquipmentLines++;
+        console.log(`Potential equipment line ${i}: ${line.substring(0, 100)}...`);
+      }
       
       try {
         // Extract equipment info from each line
         const equipmentInfo = this.parseEquipmentLine(line);
+        if (equipmentInfo) {
+          parsedLineCount++;
+          console.log(`Parsed equipment from line ${i}: ${JSON.stringify(equipmentInfo)}`);
+        }
         
         if (!equipmentInfo) continue;
 
@@ -191,124 +243,174 @@ except Exception as e:
   }
 
   private parseEquipmentLine(line: string): any | null {
-    // More flexible parsing - handle different formats
     const trimmedLine = line.trim();
-    if (trimmedLine.length < 10) return null;
+    if (trimmedLine.length < 15) return null;
 
-    // Try different parsing approaches
-    // Approach 1: Space-separated columns (FCA format)
-    let parts = trimmedLine.split(/\s{2,}/);
-    let id, year, location, description;
+    // Skip header lines, page numbers, and non-equipment lines
+    if (this.isHeaderOrPageNumber(trimmedLine)) return null;
     
-    if (parts.length >= 3) {
-      const [idVal, yearVal, locationVal, ...rest] = parts;
-      id = idVal;
-      year = yearVal;
-      location = locationVal;
-      description = rest.join(' ');
-    } else {
-      // Approach 2: Simple space-separated (simpler formats)
-      parts = trimmedLine.split(/\s+/);
-      if (parts.length >= 3) {
-        id = parts[0];
-        year = null;
-        location = null;
-        description = trimmedLine;
-      } else {
-        return null;
+    // Clean encoded characters from PDF text
+    const cleanLine = this.cleanPDFText(trimmedLine);
+
+    // Parse FCA document format - columns are separated by multiple spaces
+    // Format appears to be: Item# | Year | Type | Description | Size | Location | Manufacturer | Model | Condition | Year
+    const parts = cleanLine.split(/\s{3,}/); // Split on 3+ spaces
+    
+    let equipmentId, year, equipmentType, description, size, location, manufacturer, model, condition, capacityUnit;
+    
+    // Try to extract from structured columns
+    if (parts.length >= 4) {
+      const restParts = parts.slice(3);
+      [equipmentId, year, equipmentType] = parts;
+      description = restParts.join(' ');
+      
+      // Look for size/capacity in any part
+      const sizeMatch = description.match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*(ton|tons|cfm|gpm|hp|btu|btuh|kw|kva)\b/i);
+      if (sizeMatch) {
+        size = parseFloat(sizeMatch[1].replace(/,/g, ''));
+        capacityUnit = sizeMatch[2].toLowerCase();
       }
+      
+      // Look for manufacturer names in description
+      const manufacturerPattern = /\b(TRANE|CARRIER|YORK|LENNOX|GOODMAN|RHEEM|RUUD|AMERICAN|BRYANT|PAYNE|TEMPSTAR|DUCANE|ARMSTRONG|ALLIED|COMFORTMAKER|HEIL|KEEPRITE|LUXAIRE|WESTINGHOUSE|GRUNDFOS|BELL|GOSSETT|TACO|WILO|FLOWSERVE|SULZER|KSB|ITT|PENTAIR|HAYWARD|WEIL|MCLAIN|BUDERUS|NAVIEN|BRADFORD|WHITE|SMITH|LOCHINVAR|RAYPAK|LAARS|BURNHAM|CROWN|DUNKIRV|ECR|HTP|NTI|PENNCO|PEERLESS|SLANT|FIN|TRIANGLE|TUBE|UTICA|VIESSMANN|VOKERA|WATTS|WEBER|WILLIAMS|JOHNSON|CONTROLS|HONEYWELL|SIEMENS|SCHNEIDER|BELIMO|DANFOSS|EMERSON|INVENSYS|KMC|DISTECH|RELIABLE|GREENHECK|PENN|RUSKIN|NAILOR|TUTTLE|PRICE|HART|COOLEY|CARNES|METAL|AIRE|HALTON|CAPTIVE|AIRE|SEMCO|MUNTERS|DECTRON|POOLPAK|STERLING|PHOENIX|AIRCUITY|TRION|CAMFIL|AAF|KOCH|PUROLATOR|FARR|FLANDERS|DYNAMIC|FRESH|VENMAR|FANTECH|CONTINENTAL|BROAN|NUTONE|PANASONIC|SOLER|PALAU|SYSTEMAIR|ZIEHL|ABEGG|EBM|PAPST)\b/i;
+      const manufacturerMatch = description.match(manufacturerPattern);
+      manufacturer = manufacturerMatch ? manufacturerMatch[0] : null;
+      
+      // Look for condition keywords
+      const conditionPattern = /\b(excellent|good|fair|poor|critical|new|like|replace|maintain|repair|satisfactory|adequate|functional|operational)\b/i;
+      const conditionMatch = description.match(conditionPattern);
+      condition = conditionMatch ? conditionMatch[0] : 'Unknown';
+      
+      // Extract year if present
+      const yearPattern = /\b(19|20)\d{2}\b/;
+      const yearMatch = description.match(yearPattern) || year?.match(yearPattern);
+      year = yearMatch ? parseInt(yearMatch[0]) : null;
+      
+    } else {
+      // Fall back to simpler parsing for non-tabular data
+      const words = trimmedLine.split(/\s+/);
+      if (words.length < 3) return null;
+      
+      equipmentId = words[0];
+      description = cleanLine;
+      
+      // Extract same patterns from full line
+      const sizeMatch = description.match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*(ton|tons|cfm|gpm|hp|btu|btuh|kw|kva)\b/i);
+      if (sizeMatch) {
+        size = parseFloat(sizeMatch[1].replace(/,/g, ''));
+        capacityUnit = sizeMatch[2].toLowerCase();
+      }
+      
+      const manufacturerPattern = /\b(TRANE|CARRIER|YORK|LENNOX|GOODMAN|RHEEM|RUUD|AMERICAN|BRYANT|PAYNE|TEMPSTAR|DUCANE|ARMSTRONG|ALLIED|COMFORTMAKER|HEIL|KEEPRITE|LUXAIRE|WESTINGHOUSE|GRUNDFOS|BELL|GOSSETT|TACO|WILO|FLOWSERVE|SULZER|KSB|ITT|PENTAIR|HAYWARD|WEIL|MCLAIN|BUDERUS|NAVIEN|BRADFORD|WHITE|SMITH|LOCHINVAR|RAYPAK|LAARS|BURNHAM|CROWN|DUNKIRV|ECR|HTP|NTI|PENNCO|PEERLESS|SLANT|FIN|TRIANGLE|TUBE|UTICA|VIESSMANN|VOKERA|WATTS|WEBER|WILLIAMS|JOHNSON|CONTROLS|HONEYWELL|SIEMENS|SCHNEIDER|BELIMO|DANFOSS|EMERSON|INVENSYS|KMC|DISTECH|RELIABLE|GREENHECK|PENN|RUSKIN|NAILOR|TUTTLE|PRICE|HART|COOLEY|CARNES|METAL|AIRE|HALTON|CAPTIVE|AIRE|SEMCO|MUNTERS|DECTRON|POOLPAK|STERLING|PHOENIX|AIRCUITY|TRION|CAMFIL|AAF|KOCH|PUROLATOR|FARR|FLANDERS|DYNAMIC|FRESH|VENMAR|FANTECH|CONTINENTAL|BROAN|NUTONE|PANASONIC|SOLER|PALAU|SYSTEMAIR|ZIEHL|ABEGG|EBM|PAPST)\b/i;
+      const manufacturerMatch = description.match(manufacturerPattern);
+      manufacturer = manufacturerMatch ? manufacturerMatch[0] : null;
+      
+      const conditionPattern = /\b(excellent|good|fair|poor|critical|new|like|replace|maintain|repair|satisfactory|adequate|functional|operational)\b/i;
+      const conditionMatch = description.match(conditionPattern);
+      condition = conditionMatch ? conditionMatch[0] : 'Unknown';
+      
+      const yearPattern = /\b(19|20)\d{2}\b/;
+      const yearMatch = description.match(yearPattern);
+      year = yearMatch ? parseInt(yearMatch[0]) : null;
     }
-
-    // Use entire line as description if parsing fails
-    if (!description || description.trim().length === 0) {
-      description = trimmedLine;
-      id = id || 'UNKNOWN';
-      location = location || 'Unknown';
-    }
-
-    // Extract capacity/size information from description
-    const capacityMatch = description.match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*(ton|cfm|gpm|hp|btu|kw|kva)/i);
-    const capacity = capacityMatch ? parseFloat(capacityMatch[1].replace(/,/g, '')) : null;
-    const capacityUnit = capacityMatch ? capacityMatch[2] : null;
-
-    // Extract year from various formats
-    const yearMatch = year?.match(/\b(19|20)\d{2}\b/) || description.match(/\b(19|20)\d{2}\b/);
-    const extractedYear = yearMatch ? parseInt(yearMatch[0]) : null;
-
-    // Extract manufacturer and model
-    const manufacturerMatch = description.match(/\b([A-Z][a-zA-Z]+)\b/);
-    const manufacturer = manufacturerMatch ? manufacturerMatch[1] : null;
 
     return {
-      id: id?.trim(),
-      year: extractedYear,
-      location: location?.trim(),
-      description: description?.trim() || '',
-      capacity,
-      capacityUnit,
-      manufacturer
+      id: equipmentId?.trim() || `EQ-${Date.now()}`,
+      year: year,
+      location: location?.trim() || 'Unknown',
+      description: description?.trim() || cleanLine,
+      capacity: size,
+      capacityUnit: capacityUnit,
+      manufacturer: manufacturer?.trim() || null,
+      condition: condition?.trim(),
+      line: cleanLine
     };
+  }
+
+  private isHeaderOrPageNumber(line: string): boolean {
+    // Skip common header patterns, page numbers, and non-equipment lines
+    const skipPatterns = [
+      /^\d+\s*$/,  // Just a number (page number)
+      /^page\s+\d+/i,
+      /^facility\s+condition/i,
+      /^building\s+assessment/i,
+      /^equipment\s+inventory/i,
+      /^item\s+number/i,
+      /^id\s+year/i,
+      /^\s*equipment\s+type\s*/i,
+      /^\s*location\s+manufacturer/i,
+      /^\s*condition\s+notes/i,
+      /^[\-\=\+\s]+$/, // Lines of dashes, equals, or spaces
+      /^\s*$/, // Empty lines
+      /^\d{1,3}\s*$/, // Single numbers (likely page numbers)
+      /^[a-z]\s*$/, // Single letters
+      /^[A-Z]{1,3}\s*$/, // Short caps (likely headers)
+      /hollings.*cancer.*center/i,
+      /charleston.*sc/i,
+      /facility.*condition.*assessment/i,
+      /draft/i,
+      /^\d+\s+\d+\s+\d+/,  // Multiple standalone numbers
+      /^\(\w+\)\(\w+\)\(\w+\)/,  // Encoded character patterns
+      /^\w+\s+\(\w+\)/,  // Single word followed by encoded chars
+      /^table/i,
+      /^figure/i,
+      /^appendix/i
+    ];
+    
+    return skipPatterns.some(pattern => pattern.test(line)) || line.length < 15;
+  }
+  
+  private cleanPDFText(text: string): string {
+    // Remove encoded characters like (cid:0), (cid:1), etc.
+    let cleaned = text.replace(/\(cid:\d+\)/g, ' ');
+    
+    // Replace common PDF character mappings
+    cleaned = cleaned.replace(/[^\x20-\x7E\n\r\t]/g, ' '); // Remove non-printable chars
+    
+    // Remove excessive whitespace
+    cleaned = cleaned.replace(/\s+/g, ' ').trim();
+    
+    // If text is still mostly unreadable, try to extract readable parts
+    const readableText = cleaned.match(/[a-zA-Z0-9\s\-\.,\/\(\)]{15,}/g);
+    if (readableText && readableText.length > 0) {
+      return readableText.join(' ').trim();
+    }
+    
+    return cleaned;
   }
 
   private createAHU(info: any): Partial<AirHandlingUnit> {
     return {
       ahuId: info.id,
-      location: info.location,
       manufacturer: info.manufacturer,
       model: this.extractModel(info.description),
-      yearInstalled: info.year,
-      supplyFanCfm: info.capacityUnit === 'cfm' ? info.capacity?.toString() : null,
-      coolingCapacity: info.capacityUnit === 'ton' ? (info.capacity * 12000)?.toString() : null,
-      heatingCapacity: info.capacityUnit === 'btu' ? info.capacity?.toString() : null,
-      description: info.description,
-      condition: this.extractCondition(info.description),
-      status: 'Active'
+      designCfm: info.capacityUnit === 'cfm' ? info.capacity?.toString() : null
     };
   }
 
   private createPump(info: any): Partial<Pump> {
     return {
-      equipmentId: info.id,
-      location: info.location,
+      pumpId: info.id,
       manufacturer: info.manufacturer,
       model: this.extractModel(info.description),
-      yearInstalled: info.year,
-      capacity: info.capacityUnit === 'gpm' ? info.capacity?.toString() : null,
-      description: info.description,
-      condition: this.extractCondition(info.description),
-      status: 'Active'
+      flowRate: info.capacityUnit === 'gpm' ? info.capacity?.toString() : null
     };
   }
 
   private createCoolingSystem(info: any): Partial<CoolingSystem> {
     return {
       equipmentId: info.id,
-      location: info.location,
-      manufacturer: info.manufacturer,
-      model: this.extractModel(info.description),
-      yearInstalled: info.year,
-      capacity: info.capacityUnit === 'ton' ? (info.capacity * 12000)?.toString() : 
-                      info.capacityUnit === 'btu' ? info.capacity?.toString() : null,
-      efficiencyRating: null,
-      description: info.description,
-      condition: this.extractCondition(info.description),
-      status: 'Active'
+      capacity: info.capacityUnit === 'ton' ? info.capacity?.toString() : null,
+      efficiencyRating: null
     };
   }
 
   private createHeatingSystem(info: any): Partial<HeatingSystem> {
     return {
       equipmentId: info.id,
-      location: info.location,
-      manufacturer: info.manufacturer,
-      model: this.extractModel(info.description),
-      yearInstalled: info.year,
       capacity: info.capacityUnit === 'btu' ? info.capacity?.toString() : null,
       efficiency: null,
-      fuelType: this.extractFuelType(info.description),
-      description: info.description,
-      condition: this.extractCondition(info.description),
-      status: 'Active'
+      fuelType: this.extractFuelType(info.description)
     };
   }
 
