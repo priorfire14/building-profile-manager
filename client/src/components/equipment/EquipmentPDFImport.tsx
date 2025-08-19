@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Upload, FileText, CheckCircle, AlertCircle, Wrench, Activity } from "lucide-react";
+import { Upload, FileText, FileSpreadsheet, CheckCircle, AlertCircle, Wrench, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,12 +20,12 @@ interface ParsedEquipment {
   errors: string[];
 }
 
-interface EquipmentPDFImportProps {
+interface EquipmentImportProps {
   buildingId?: number;
   onClose?: () => void;
 }
 
-const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) => {
+const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -45,10 +45,14 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 
-    if (!selectedFile.name.toLowerCase().endsWith('.pdf')) {
+    const fileName = selectedFile.name.toLowerCase();
+    const isPDF = fileName.endsWith('.pdf');
+    const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+    
+    if (!isPDF && !isExcel) {
       toast({
         title: "Invalid file type",
-        description: "Please select a PDF file.",
+        description: "Please select a PDF or Excel file (.pdf, .xlsx, .xls).",
         variant: "destructive"
       });
       return;
@@ -59,15 +63,23 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
     setSelectedEquipment({ ahus: [], pumps: [], coolingSystems: [], heatingSystems: [] });
   };
 
-  const parsePDF = async () => {
+  const parseFile = async () => {
     if (!file) return;
 
     setParsing(true);
     try {
       const formData = new FormData();
-      formData.append('pdf', file);
+      const fileName = file.name.toLowerCase();
+      const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+      
+      if (isExcel) {
+        formData.append('excel', file);
+      } else {
+        formData.append('pdf', file);
+      }
 
-      const response = await fetch('/api/equipment/parse-pdf', {
+      const endpoint = isExcel ? '/api/equipment/parse-excel' : '/api/equipment/parse-pdf';
+      const response = await fetch(endpoint, {
         method: 'POST',
         body: formData
       });
@@ -286,8 +298,8 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
     <Card className="w-full max-w-6xl mx-auto">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
-          Equipment PDF Import
+          <Upload className="h-5 w-5" />
+          Equipment Import
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -295,16 +307,16 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
         {/* File Upload */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="pdf-file">Upload Equipment PDF (FCA, Equipment List, etc.)</Label>
+            <Label htmlFor="equipment-file">Upload Equipment File (PDF or Excel)</Label>
             <Input
-              id="pdf-file"
+              id="equipment-file"
               type="file"
-              accept=".pdf"
+              accept=".pdf,.xlsx,.xls"
               onChange={handleFileChange}
               className="cursor-pointer"
             />
             <p className="text-sm text-muted-foreground">
-              Upload a PDF file containing equipment information. The system will automatically detect and extract HVAC equipment details.
+              Upload a PDF or Excel file containing equipment information. The system will automatically detect and extract HVAC equipment details.
             </p>
           </div>
 
@@ -314,7 +326,7 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
                 <div className="font-medium">{file.name}</div>
                 <div className="text-sm text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</div>
               </div>
-              <Button onClick={parsePDF} disabled={parsing}>
+              <Button onClick={parseFile} disabled={parsing}>
                 {parsing ? "Parsing..." : "Parse Equipment"}
               </Button>
             </div>
@@ -421,9 +433,10 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
         <Alert>
           <CheckCircle className="h-4 w-4" />
           <AlertDescription>
-            <div className="font-medium">PDF Import Instructions:</div>
+            <div className="font-medium">Import Instructions:</div>
             <ul className="list-disc list-inside mt-2 text-sm space-y-1">
-              <li>Upload facility condition assessments (FCA), equipment schedules, or maintenance reports</li>
+              <li><strong>Excel files:</strong> Equipment lists with columns like ID, Description, Type, Location, Manufacturer</li>
+              <li><strong>PDF files:</strong> Facility condition assessments (FCA), equipment schedules, or maintenance reports</li>
               <li>The system automatically detects HVAC equipment including AHUs, pumps, chillers, and boilers</li>
               <li>Review extracted equipment and select which items to import</li>
               <li>Equipment will be associated with the selected building</li>
@@ -435,4 +448,4 @@ const EquipmentPDFImport = ({ buildingId, onClose }: EquipmentPDFImportProps) =>
   );
 };
 
-export default EquipmentPDFImport;
+export default EquipmentImport;

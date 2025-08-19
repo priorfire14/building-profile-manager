@@ -25,7 +25,7 @@ import ZoneControlDetail from "@/components/building/ZoneControlDetail";
 import EnergyUsageDetail from "@/components/building/EnergyUsageDetail";
 import MaintenanceDetail from "@/components/building/MaintenanceDetail";
 import DocumentDetail from "@/components/building/DocumentDetail";
-import EquipmentPDFImport from "@/components/equipment/EquipmentPDFImport";
+import EquipmentImport from "@/components/equipment/EquipmentPDFImport";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const BuildingDetail = () => {
@@ -209,12 +209,12 @@ const BuildingDetail = () => {
                 </DialogTrigger>
                 <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto" aria-describedby="equipment-import-description">
                   <DialogHeader>
-                    <DialogTitle>Import Equipment from PDF</DialogTitle>
+                    <DialogTitle>Import Equipment</DialogTitle>
                     <div id="equipment-import-description" className="text-sm text-gray-600">
-                      Upload PDF files containing facility condition assessments, equipment schedules, or maintenance reports to automatically extract HVAC equipment data.
+                      Upload PDF or Excel files containing facility condition assessments, equipment schedules, or maintenance reports to automatically extract HVAC equipment data.
                     </div>
                   </DialogHeader>
-                  <EquipmentPDFImport buildingId={buildingId} />
+                  <EquipmentImport buildingId={buildingId} />
                 </DialogContent>
               </Dialog>
             </div>

@@ -8,6 +8,7 @@ import { DatabaseStorage } from "./storage";
 // Initialize storage instance
 const storage = new DatabaseStorage();
 import { PDFEquipmentParser } from "./pdfParser";
+import ExcelJS from 'exceljs';
 import { z } from "zod";
 import {
   insertBuildingSchema,
@@ -41,7 +42,8 @@ const uploadStorage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    cb(null, `pdf-${Date.now()}-${file.originalname}`);
+    const extension = file.originalname.split('.').pop();
+    cb(null, `upload-${Date.now()}-${file.originalname}`);
   }
 });
 
@@ -49,10 +51,12 @@ const upload = multer({
   storage: uploadStorage,
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/pdf') {
+    if (file.mimetype === 'application/pdf' || 
+        file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+        file.mimetype === 'application/vnd.ms-excel') {
       cb(null, true);
     } else {
-      cb(new Error('Only PDF files are allowed'), false);
+      cb(new Error('Only PDF and Excel files are allowed'), false);
     }
   }
 });
@@ -743,6 +747,161 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
   });
 
   // Equipment PDF parsing route
+  // Helper functions for Excel parsing
+  function extractCapacity(text: string): number | null {
+    const match = text.match(/(\d+(?:,\d+)*(?:\.\d+)?)\s*(?:ton|tons|cfm|gpm|hp|btu|btuh|kw|kva|mw)/i);
+    return match ? parseFloat(match[1].replace(/,/g, '')) : null;
+  }
+
+  function extractCapacityUnit(text: string): string | null {
+    const match = text.match(/\d+(?:,\d+)*(?:\.\d+)?\s*(ton|tons|cfm|gpm|hp|btu|btuh|kw|kva|mw)\b/i);
+    return match ? match[1].toLowerCase() : null;
+  }
+
+  // Equipment Excel parsing endpoint
+  app.post("/api/equipment/parse-excel", (req: Request, res: Response) => {
+    upload.single('excel')(req, res, async (err) => {
+      if (err) {
+        console.error("Multer error:", err);
+        return res.status(400).json({ error: err.message });
+      }
+      
+      try {
+        if (!req.file) {
+          return res.status(400).json({ message: "No Excel file uploaded" });
+        }
+
+        const filePath = req.file.path;
+        console.log(`Processing Excel file: ${req.file.originalname}`);
+        
+        try {
+          const workbook = new ExcelJS.Workbook();
+          await workbook.xlsx.readFile(filePath);
+          
+          const equipment = {
+            ahus: [] as any[],
+            pumps: [] as any[],
+            coolingSystems: [] as any[],
+            heatingSystems: [] as any[],
+            errors: [] as string[]
+          };
+
+          // Process each worksheet
+          workbook.eachSheet((worksheet, sheetId) => {
+            console.log(`Processing sheet: ${worksheet.name}`);
+            
+            let headers: string[] = [];
+            let headerRow = 1;
+            
+            // Find header row (look for common equipment terms)
+            for (let rowNum = 1; rowNum <= Math.min(10, worksheet.rowCount); rowNum++) {
+              const row = worksheet.getRow(rowNum);
+              const cellValues = row.values as any[];
+              const rowText = cellValues.join(' ').toLowerCase();
+              
+              if (rowText.includes('equipment') || rowText.includes('description') || 
+                  rowText.includes('type') || rowText.includes('model') ||
+                  rowText.includes('manufacturer') || rowText.includes('location')) {
+                headerRow = rowNum;
+                headers = cellValues.slice(1).map(cell => 
+                  cell ? String(cell).trim().toLowerCase() : ''
+                );
+                break;
+              }
+            }
+            
+            if (headers.length === 0) {
+              equipment.errors.push(`No header row found in sheet: ${worksheet.name}`);
+              return;
+            }
+            
+            console.log(`Found headers in sheet ${worksheet.name}:`, headers);
+            
+            // Process data rows
+            for (let rowNum = headerRow + 1; rowNum <= worksheet.rowCount; rowNum++) {
+              const row = worksheet.getRow(rowNum);
+              const cellValues = row.values as any[];
+              
+              if (!cellValues || cellValues.length < 2) continue;
+              
+              const rowData: any = {};
+              headers.forEach((header, index) => {
+                const cellValue = cellValues[index + 1];
+                if (cellValue !== null && cellValue !== undefined) {
+                  rowData[header] = String(cellValue).trim();
+                }
+              });
+              
+              // Skip empty rows
+              const hasData = Object.values(rowData).some(value => 
+                value && String(value).trim().length > 0
+              );
+              if (!hasData) continue;
+              
+              // Classify equipment based on description/type
+              const description = (rowData.description || rowData.type || rowData.equipment || '').toLowerCase();
+              const equipmentType = (rowData['equipment type'] || rowData.type || '').toLowerCase();
+              const fullText = `${description} ${equipmentType}`.toLowerCase();
+              
+              // Extract common fields
+              const commonFields = {
+                id: rowData.id || rowData['item id'] || rowData['equipment id'] || `EQ-${Date.now()}-${rowNum}`,
+                description: rowData.description || rowData.type || rowData.equipment || 'Unknown',
+                manufacturer: rowData.manufacturer || rowData.make || null,
+                model: rowData.model || null,
+                location: rowData.location || rowData.room || 'Unknown',
+                condition: rowData.condition || rowData.status || 'Unknown',
+                year: rowData.year ? parseInt(String(rowData.year)) : null,
+                capacity: extractCapacity(fullText),
+                capacityUnit: extractCapacityUnit(fullText)
+              };
+              
+              // Classify and add to appropriate category
+              if (fullText.includes('air hand') || fullText.includes('ahu') || 
+                  fullText.includes('air condition') || fullText.includes('hvac unit')) {
+                equipment.ahus.push(commonFields);
+              } else if (fullText.includes('pump') || fullText.includes('circulation')) {
+                equipment.pumps.push(commonFields);
+              } else if (fullText.includes('chiller') || fullText.includes('cooling') || 
+                         fullText.includes('condenser') || fullText.includes('evaporator')) {
+                equipment.coolingSystems.push(commonFields);
+              } else if (fullText.includes('boiler') || fullText.includes('heating') || 
+                         fullText.includes('furnace') || fullText.includes('heat pump')) {
+                equipment.heatingSystems.push(commonFields);
+              }
+            }
+          });
+          
+          console.log(`Excel parsing complete: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+          
+          // Clean up temporary file
+          unlinkSync(filePath);
+          
+          res.json(equipment);
+          
+        } catch (parseError) {
+          console.error('Error parsing Excel file:', parseError);
+          const equipment = {
+            ahus: [],
+            pumps: [],
+            coolingSystems: [],
+            heatingSystems: [],
+            errors: [`Excel parsing error: ${parseError.message}`]
+          };
+          unlinkSync(filePath);
+          res.status(500).json(equipment);
+        }
+        
+      } catch (error) {
+        console.error('Error processing Excel upload:', error);
+        res.status(500).json({ 
+          ahus: [], pumps: [], coolingSystems: [], heatingSystems: [], 
+          errors: [`Upload error: ${error.message}`] 
+        });
+      }
+    });
+  });
+
   app.post("/api/equipment/parse-pdf", (req: Request, res: Response) => {
     upload.single('pdf')(req, res, async (err) => {
       if (err) {
