@@ -72,11 +72,7 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
       const fileName = file.name.toLowerCase();
       const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
       
-      if (isExcel) {
-        formData.append('excel', file);
-      } else {
-        formData.append('pdf', file);
-      }
+      formData.append('file', file);
 
       const endpoint = isExcel ? '/api/equipment/parse-excel' : '/api/equipment/parse-pdf';
       const response = await fetch(endpoint, {
@@ -85,7 +81,8 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to parse PDF');
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        throw new Error(errorData.message || `Failed to parse ${isExcel ? 'Excel' : 'PDF'}`);
       }
 
       const equipment = await response.json();
@@ -99,13 +96,16 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
         heatingSystems: equipment.heatingSystems.map((_: any, index: number) => index)
       });
 
+      const totalEquipment = equipment.ahus.length + equipment.pumps.length + equipment.coolingSystems.length + equipment.heatingSystems.length;
       toast({
-        title: "PDF parsed successfully",
-        description: `Found ${equipment.ahus.length + equipment.pumps.length + equipment.coolingSystems.length + equipment.heatingSystems.length} pieces of equipment`
+        title: isExcel ? "Excel parsed successfully" : "PDF parsed successfully",
+        description: `Found ${totalEquipment} pieces of equipment`
       });
     } catch (error) {
+      const fileName = file.name.toLowerCase();
+      const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
       toast({
-        title: "Error parsing PDF",
+        title: isExcel ? "Error parsing Excel" : "Error parsing PDF", 
         description: (error as Error).message,
         variant: "destructive"
       });

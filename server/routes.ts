@@ -56,7 +56,7 @@ const upload = multer({
         file.mimetype === 'application/vnd.ms-excel') {
       cb(null, true);
     } else {
-      cb(new Error('Only PDF and Excel files are allowed'), false);
+      cb(null, false);
     }
   }
 });
@@ -760,11 +760,17 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
 
   // Equipment Excel parsing endpoint
   app.post("/api/equipment/parse-excel", (req: Request, res: Response) => {
-    upload.single('excel')(req, res, async (err) => {
+    upload.single('file')(req, res, async (err) => {
       if (err) {
         console.error("Multer error:", err);
         return res.status(400).json({ error: err.message });
       }
+      
+      console.log("Excel parse request received:", {
+        hasFile: !!req.file,
+        body: req.body,
+        headers: req.headers['content-type']
+      });
       
       try {
         if (!req.file) {
@@ -886,7 +892,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
             pumps: [],
             coolingSystems: [],
             heatingSystems: [],
-            errors: [`Excel parsing error: ${parseError.message}`]
+            errors: [`Excel parsing error: ${(parseError as Error).message}`]
           };
           unlinkSync(filePath);
           res.status(500).json(equipment);
@@ -896,7 +902,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         console.error('Error processing Excel upload:', error);
         res.status(500).json({ 
           ahus: [], pumps: [], coolingSystems: [], heatingSystems: [], 
-          errors: [`Upload error: ${error.message}`] 
+          errors: [`Upload error: ${(error as Error).message}`] 
         });
       }
     });
