@@ -49,15 +49,7 @@ const uploadStorage = multer.diskStorage({
 
 const upload = multer({ 
   storage: uploadStorage,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
-  fileFilter: (req, file, cb) => {
-    console.log('File filter:', { 
-      originalname: file.originalname, 
-      mimetype: file.mimetype,
-      fieldname: file.fieldname 
-    });
-    cb(null, true); // Accept all files for now
-  }
+  limits: { fileSize: 50 * 1024 * 1024 }
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -758,46 +750,113 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
   }
 
   // Equipment Excel parsing endpoint
-  app.post("/api/equipment/parse-excel", (req: Request, res: Response) => {
-    const uploadHandler = upload.single('file');
+  const excelUpload = multer({ 
+    storage: uploadStorage,
+    limits: { fileSize: 50 * 1024 * 1024 }
+  });
+  
+  app.post("/api/equipment/parse-excel", excelUpload.single('file'), async (req: Request, res: Response) => {
+    console.log("Excel parse request received:", {
+      hasFile: !!req.file,
+      fileInfo: req.file ? {
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+        path: req.file.path
+      } : null,
+      bodyKeys: Object.keys(req.body || {}),
+      headers: req.headers['content-type']
+    });
     
-    uploadHandler(req, res, async (err: any) => {
-      if (err) {
-        console.error("Multer error:", err);
-        return res.status(400).json({ error: err.message });
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No Excel file uploaded" });
       }
-      
-      console.log("Excel parse request received:", {
-        hasFile: !!req.file,
-        fileInfo: req.file ? {
-          originalname: req.file.originalname,
-          mimetype: req.file.mimetype,
-          size: req.file.size,
-          path: req.file.path
-        } : null,
-        bodyKeys: Object.keys(req.body || {}),
-        headers: req.headers['content-type']
-      });
-      
-      try {
-        if (!req.file) {
-          return res.status(400).json({ message: "No Excel file uploaded" });
-        }
 
         const filePath = req.file.path;
-        console.log(`Processing Excel file: ${req.file.originalname}`);
+        const fileName = req.file.originalname.toLowerCase();
+        console.log(`Processing file: ${req.file.originalname}`);
+        
+        const equipment = {
+          ahus: [] as any[],
+          pumps: [] as any[],
+          coolingSystems: [] as any[],
+          heatingSystems: [] as any[],
+          errors: [] as string[]
+        };
         
         try {
-          const workbook = new ExcelJS.Workbook();
-          await workbook.xlsx.readFile(filePath);
+          // Handle CSV files differently
+          if (fileName.endsWith('.csv')) {
+            console.log('Processing CSV file');
+            const fs = await import('fs/promises');
+            const csvContent = await fs.readFile(filePath, 'utf-8');
+            const lines = csvContent.split('\n').filter(line => line.trim());
+            
+            if (lines.length < 2) {
+              equipment.errors.push('CSV file must have at least a header row and one data row');
+              unlinkSync(filePath);
+              return res.json(equipment);
+            }
+            
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            console.log('CSV headers:', headers);
+            
+            // Process CSV rows
+            for (let i = 1; i < lines.length; i++) {
+              const values = lines[i].split(',').map(v => v.trim());
+              if (values.length !== headers.length) continue;
+              
+              const rowData: any = {};
+              headers.forEach((header, index) => {
+                rowData[header] = values[index];
+              });
+              
+              // Create equipment object
+              const commonFields = {
+                ahuId: rowData['equipment id'] || rowData['id'] || `EQUIP-${i}`,
+                equipmentId: rowData['equipment id'] || rowData['id'] || `EQUIP-${i}`,
+                location: rowData['location'] || 'Unknown',
+                manufacturer: rowData['manufacturer'] || 'Unknown',
+                model: rowData['model'] || 'Unknown',
+                yearInstalled: parseInt(rowData['year']) || new Date().getFullYear(),
+                condition: rowData['condition'] || 'Unknown',
+                description: rowData['description'] || rowData['type'] || '',
+                capacity: extractCapacity(rowData['description'] || ''),
+                capacityUnit: extractCapacityUnit(rowData['description'] || '')
+              };
+              
+              // Classify equipment based on type or description
+              const fullText = `${rowData['type'] || ''} ${rowData['description'] || ''}`.toLowerCase();
+              
+              if (fullText.includes('air hand') || fullText.includes('ahu') || 
+                  fullText.includes('air condition') || fullText.includes('air handler')) {
+                equipment.ahus.push(commonFields);
+              } else if (fullText.includes('pump')) {
+                equipment.pumps.push(commonFields);
+              } else if (fullText.includes('chiller') || fullText.includes('cooling')) {
+                equipment.coolingSystems.push(commonFields);
+              } else if (fullText.includes('boiler') || fullText.includes('heating')) {
+                equipment.heatingSystems.push(commonFields);
+              } else {
+                // Default classification based on keywords
+                if (fullText.includes('hvac')) {
+                  equipment.ahus.push(commonFields);
+                } else {
+                  equipment.ahus.push(commonFields); // Default to AHU
+                }
+              }
+            }
+            
+            console.log(`CSV parsing complete: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+            
+          } else {
+            // Handle Excel files
+            console.log('Processing Excel file');
+            const workbook = new ExcelJS.Workbook();
+            await workbook.xlsx.readFile(filePath);
           
-          const equipment = {
-            ahus: [] as any[],
-            pumps: [] as any[],
-            coolingSystems: [] as any[],
-            heatingSystems: [] as any[],
-            errors: [] as string[]
-          };
+
 
           // Process each worksheet
           workbook.eachSheet((worksheet, sheetId) => {
@@ -886,6 +945,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           });
           
           console.log(`Excel parsing complete: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+          }
           
           // Clean up temporary file
           unlinkSync(filePath);
@@ -905,14 +965,13 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           res.status(500).json(equipment);
         }
         
-      } catch (error) {
-        console.error('Error in Excel parsing endpoint:', error);
-        res.status(500).json({
-          message: 'Internal server error',
-          error: (error as Error).message
-        });
-      }
-    });
+    } catch (error) {
+      console.error('Error in Excel parsing endpoint:', error);
+      res.status(500).json({
+        message: 'Internal server error',
+        error: (error as Error).message
+      });
+    }
   });
 
   app.post("/api/equipment/parse-pdf", (req: Request, res: Response) => {

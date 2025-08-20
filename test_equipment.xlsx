@@ -1,0 +1,6 @@
+Equipment ID,Description,Type,Location,Manufacturer,Model,Year,Condition,Capacity
+AHU-003,Rooftop Air Handler,Air Handling Unit,Building Roof,Trane,TAM120,2019,Good,12000 CFM
+PUMP-002,Hot Water Circulation Pump,Pump,Basement Mech Room,Bell & Gossett,Series 100,2018,Excellent,150 GPM
+CHILL-002,Centrifugal Chiller,Chiller,Chiller Plant,York,YCIV0633,2017,Good,500 Ton
+BOILER-002,Steam Boiler,Boiler,Central Plant,Cleaver Brooks,CB-150,2016,Fair,150 HP
+AHU-004,Laboratory Air Handler,Air Handler,Lab Building Floor 3,Carrier,39M,2020,Excellent,8000 CFM
