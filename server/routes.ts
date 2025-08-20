@@ -826,8 +826,8 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
                 capacityUnit: extractCapacityUnit(rowData['description'] || '')
               };
               
-              // Classify equipment based on type or description
-              const fullText = `${rowData['type'] || ''} ${rowData['description'] || ''}`.toLowerCase();
+              // Classify equipment based on type, description, and component description
+              const fullText = `${rowData['type'] || ''} ${rowData['description'] || ''} ${rowData['component description'] || ''}`.toLowerCase();
               
               if (fullText.includes('air hand') || fullText.includes('ahu') || 
                   fullText.includes('air condition') || fullText.includes('air handler')) {
@@ -910,36 +910,56 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
               );
               if (!hasData) continue;
               
-              // Classify equipment based on description/type
-              const description = (rowData.description || rowData.type || rowData.equipment || '').toLowerCase();
-              const equipmentType = (rowData['equipment type'] || rowData.type || '').toLowerCase();
-              const fullText = `${description} ${equipmentType}`.toLowerCase();
+              // Handle your specific Excel format with 'component description'
+              const componentDesc = (rowData['component description'] || rowData.description || rowData.type || rowData.equipment || '').toLowerCase();
+              const attributes = (rowData.attributes || rowData['equipment type'] || rowData.type || '').toLowerCase();
+              const capacity = (rowData.capacity || '').toLowerCase();
+              const fullText = `${componentDesc} ${attributes} ${capacity}`.toLowerCase();
+              
+              console.log(`Row ${rowNum}: Processing "${componentDesc}" with attributes "${attributes}"`);
               
               // Extract common fields
               const commonFields = {
-                id: rowData.id || rowData['item id'] || rowData['equipment id'] || `EQ-${Date.now()}-${rowNum}`,
-                description: rowData.description || rowData.type || rowData.equipment || 'Unknown',
-                manufacturer: rowData.manufacturer || rowData.make || null,
-                model: rowData.model || null,
-                location: rowData.location || rowData.room || 'Unknown',
-                condition: rowData.condition || rowData.status || 'Unknown',
-                year: rowData.year ? parseInt(String(rowData.year)) : null,
+                ahuId: rowData.id || `EQ-${Date.now()}-${rowNum}`,
+                equipmentId: rowData.id || `EQ-${Date.now()}-${rowNum}`,
+                description: rowData['component description'] || rowData.description || 'Unknown',
+                manufacturer: rowData.manufacturer || 'Unknown',
+                model: rowData.model || 'Unknown',
+                location: rowData['location detail'] || rowData.location || 'Unknown',
+                condition: 'Good', // Default since not in your Excel
+                yearInstalled: rowData['dataplate yr'] ? parseInt(String(rowData['dataplate yr'])) : new Date().getFullYear(),
                 capacity: extractCapacity(fullText),
                 capacityUnit: extractCapacityUnit(fullText)
               };
               
-              // Classify and add to appropriate category
+              // Enhanced classification for your equipment types
               if (fullText.includes('air hand') || fullText.includes('ahu') || 
-                  fullText.includes('air condition') || fullText.includes('hvac unit')) {
+                  fullText.includes('air condition') || fullText.includes('hvac unit') ||
+                  fullText.includes('fan coil') || fullText.includes('air unit') ||
+                  fullText.includes('ventilation') || fullText.includes('fan') ||
+                  fullText.includes('diffuser') || fullText.includes('grille')) {
                 equipment.ahus.push(commonFields);
-              } else if (fullText.includes('pump') || fullText.includes('circulation')) {
+                console.log(`  -> Classified as AHU: ${componentDesc}`);
+              } else if (fullText.includes('pump') || fullText.includes('circulation') ||
+                         fullText.includes('pumping')) {
                 equipment.pumps.push(commonFields);
+                console.log(`  -> Classified as Pump: ${componentDesc}`);
               } else if (fullText.includes('chiller') || fullText.includes('cooling') || 
-                         fullText.includes('condenser') || fullText.includes('evaporator')) {
+                         fullText.includes('condenser') || fullText.includes('evaporator') ||
+                         fullText.includes('refriger') || fullText.includes('cool') ||
+                         fullText.includes('coil') && fullText.includes('cool')) {
                 equipment.coolingSystems.push(commonFields);
+                console.log(`  -> Classified as Cooling: ${componentDesc}`);
               } else if (fullText.includes('boiler') || fullText.includes('heating') || 
-                         fullText.includes('furnace') || fullText.includes('heat pump')) {
+                         fullText.includes('furnace') || fullText.includes('heat pump') ||
+                         fullText.includes('heater') || fullText.includes('heat') ||
+                         fullText.includes('coil') && fullText.includes('heat')) {
                 equipment.heatingSystems.push(commonFields);
+                console.log(`  -> Classified as Heating: ${componentDesc}`);
+              } else if (fullText.length > 5) {
+                // Any other equipment with substance - classify as general equipment (AHU)
+                equipment.ahus.push(commonFields);
+                console.log(`  -> Default classified as Equipment: ${componentDesc}`);
               }
             }
           });
