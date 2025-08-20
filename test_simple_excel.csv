@@ -1,0 +1,6 @@
+Equipment ID,Description,Type,Location,Manufacturer,Model,Year,Condition
+AHU-001,Main Air Handling Unit,Air Handler,Mechanical Room A,Carrier,48TJ008,2018,Good
+PUMP-001,Chilled Water Pump,Pump,Basement,Grundfos,CR 15-2,2019,Excellent
+CHILL-001,Water Cooled Chiller,Chiller,Roof,Trane,CVHF500,2017,Good
+BOILER-001,Hot Water Boiler,Boiler,Mechanical Room B,Cleaver Brooks,CB200,2016,Fair
+AHU-002,Secondary Air Handler,Air Handler,Floor 2 Mech Room,York,YCAV0361,2020,Excellent

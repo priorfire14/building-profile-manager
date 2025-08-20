@@ -51,13 +51,12 @@ const upload = multer({
   storage: uploadStorage,
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/pdf' || 
-        file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
-        file.mimetype === 'application/vnd.ms-excel') {
-      cb(null, true);
-    } else {
-      cb(null, false);
-    }
+    console.log('File filter:', { 
+      originalname: file.originalname, 
+      mimetype: file.mimetype,
+      fieldname: file.fieldname 
+    });
+    cb(null, true); // Accept all files for now
   }
 });
 
@@ -760,7 +759,9 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
 
   // Equipment Excel parsing endpoint
   app.post("/api/equipment/parse-excel", (req: Request, res: Response) => {
-    upload.single('file')(req, res, async (err) => {
+    const uploadHandler = upload.single('file');
+    
+    uploadHandler(req, res, async (err: any) => {
       if (err) {
         console.error("Multer error:", err);
         return res.status(400).json({ error: err.message });
@@ -768,7 +769,13 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
       
       console.log("Excel parse request received:", {
         hasFile: !!req.file,
-        body: req.body,
+        fileInfo: req.file ? {
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
+          size: req.file.size,
+          path: req.file.path
+        } : null,
+        bodyKeys: Object.keys(req.body || {}),
         headers: req.headers['content-type']
       });
       
@@ -899,17 +906,17 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         }
         
       } catch (error) {
-        console.error('Error processing Excel upload:', error);
-        res.status(500).json({ 
-          ahus: [], pumps: [], coolingSystems: [], heatingSystems: [], 
-          errors: [`Upload error: ${(error as Error).message}`] 
+        console.error('Error in Excel parsing endpoint:', error);
+        res.status(500).json({
+          message: 'Internal server error',
+          error: (error as Error).message
         });
       }
     });
   });
 
   app.post("/api/equipment/parse-pdf", (req: Request, res: Response) => {
-    upload.single('pdf')(req, res, async (err) => {
+    upload.single('file')(req, res, async (err) => {
       if (err) {
         console.error("Multer error:", err);
         return res.status(400).json({ error: err.message });
