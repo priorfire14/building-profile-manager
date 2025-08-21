@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Eye, Edit } from "lucide-react";
+import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -108,14 +109,22 @@ const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
                     <Badge className="mr-2 bg-cyan-100 text-cyan-800">
                       {system.capacity ? `${system.capacity} Capacity` : 'Unknown Capacity'}
                     </Badge>
-                    <Button 
-                      variant="ghost"
-                      size="icon"
-                      className="text-primary-500 hover:text-primary-700"
-                      onClick={() => setSelectedSystem(system)}
-                    >
-                      <Eye className="h-5 w-5" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-500 hover:text-primary-700"
+                        onClick={() => setSelectedSystem(system)}
+                      >
+                        <Eye className="h-5 w-5" />
+                      </Button>
+                      <EquipmentMoveDropdown
+                        equipmentId={system.id}
+                        equipmentName={system.equipmentId}
+                        currentType="cooling"
+                        buildingId={buildingId}
+                      />
+                    </div>
                   </div>
                 </div>
                 

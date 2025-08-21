@@ -1317,6 +1317,160 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
+  // Move equipment between categories
+  app.post("/api/equipment/move", async (req: Request, res: Response) => {
+    try {
+      const { 
+        equipmentId, 
+        equipmentType, // current type: 'ahu', 'pump', 'cooling', 'heating', 'zone'
+        targetType,    // target type
+        buildingId 
+      } = req.body;
+
+      if (!equipmentId || !equipmentType || !targetType || !buildingId) {
+        return res.status(400).json({ 
+          message: "Equipment ID, current type, target type, and building ID are required" 
+        });
+      }
+
+      // Get the equipment data from current table
+      let equipmentData: any = null;
+      let equipmentName = '';
+
+      switch (equipmentType) {
+        case 'ahu':
+          const ahu = await storage.getAhusByBuildingId(buildingId);
+          equipmentData = ahu.find((a: any) => a.id === equipmentId);
+          equipmentName = equipmentData?.ahuId || 'Unknown AHU';
+          break;
+        case 'pump':
+          const pumps = await storage.getPumpsByBuildingId(buildingId);
+          equipmentData = pumps.find((p: any) => p.id === equipmentId);
+          equipmentName = equipmentData?.pumpId || 'Unknown Pump';
+          break;
+        case 'cooling':
+          const coolingSystems = await storage.getCoolingSystemsByBuildingId(buildingId);
+          equipmentData = coolingSystems.find((c: any) => c.id === equipmentId);
+          equipmentName = equipmentData?.equipmentId || 'Unknown Cooling System';
+          break;
+        case 'heating':
+          const heatingSystems = await storage.getHeatingSystemsByBuildingId(buildingId);
+          equipmentData = heatingSystems.find((h: any) => h.id === equipmentId);
+          equipmentName = equipmentData?.equipmentId || 'Unknown Heating System';
+          break;
+        case 'zone':
+          const zoneControls = await storage.getZoneControlsByBuildingId(buildingId);
+          equipmentData = zoneControls.find((z: any) => z.id === equipmentId);
+          equipmentName = equipmentData?.vavId || 'Unknown Zone Control';
+          break;
+        default:
+          return res.status(400).json({ message: "Invalid equipment type" });
+      }
+
+      if (!equipmentData) {
+        return res.status(404).json({ message: "Equipment not found" });
+      }
+
+      // Create new equipment in target category
+      let newEquipmentId: any = null;
+
+      switch (targetType) {
+        case 'ahu':
+          const newAhu = {
+            buildingId,
+            ahuId: equipmentName,
+            manufacturer: equipmentData.manufacturer || null,
+            model: equipmentData.model || null,
+            location: equipmentData.location || null
+          };
+          newEquipmentId = await storage.createAhu(newAhu);
+          break;
+
+        case 'pump':
+          const newPump = {
+            buildingId,
+            pumpId: equipmentName,
+            type: equipmentData.type || null,
+            manufacturer: equipmentData.manufacturer || null,
+            model: equipmentData.model || null,
+            horsepower: equipmentData.horsepower || null
+          };
+          newEquipmentId = await storage.createPump(newPump);
+          break;
+
+        case 'cooling':
+          const newCooling = {
+            buildingId,
+            equipmentId: equipmentName,
+            type: equipmentData.type || 'Cooling System',
+            capacity: equipmentData.capacity || null,
+            efficiencyRating: equipmentData.efficiencyRating || null
+          };
+          newEquipmentId = await storage.createCoolingSystem(newCooling);
+          break;
+
+        case 'heating':
+          const newHeating = {
+            buildingId,
+            equipmentId: equipmentName,
+            capacity: equipmentData.capacity || null,
+            fuelType: equipmentData.fuelType || 'Unknown',
+            efficiency: equipmentData.efficiency || null
+          };
+          newEquipmentId = await storage.createHeatingSystem(newHeating);
+          break;
+
+        case 'zone':
+          const newZone = {
+            buildingId,
+            vavId: equipmentName,
+            maxCfm: equipmentData.maxCfm || null,
+            minCfm: equipmentData.minCfm || null,
+            controlType: equipmentData.controlType || null
+          };
+          newEquipmentId = await storage.createZoneControl(newZone);
+          break;
+
+        default:
+          return res.status(400).json({ message: "Invalid target type" });
+      }
+
+      // Delete from original category
+      switch (equipmentType) {
+        case 'ahu':
+          await storage.deleteAhu(equipmentId);
+          break;
+        case 'pump':
+          await storage.deletePump(equipmentId);
+          break;
+        case 'cooling':
+          await storage.deleteCoolingSystem(equipmentId);
+          break;
+        case 'heating':
+          await storage.deleteHeatingSystem(equipmentId);
+          break;
+        case 'zone':
+          await storage.deleteZoneControl(equipmentId);
+          break;
+      }
+
+      res.json({ 
+        message: `Successfully moved ${equipmentName} from ${equipmentType} to ${targetType}`,
+        newEquipmentId: newEquipmentId.id || newEquipmentId,
+        equipmentName,
+        fromType: equipmentType,
+        toType: targetType
+      });
+
+    } catch (error) {
+      console.error("Error moving equipment:", error);
+      res.status(500).json({ 
+        message: "Failed to move equipment",
+        error: (error as Error).message 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

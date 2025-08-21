@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Eye, Edit } from "lucide-react";
+import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -137,6 +138,12 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
                       >
                         <Edit className="h-5 w-5" />
                       </Button>
+                      <EquipmentMoveDropdown
+                        equipmentId={pump.id}
+                        equipmentName={pump.pumpId}
+                        currentType="pump"
+                        buildingId={buildingId}
+                      />
                     </div>
                   </div>
                 </div>

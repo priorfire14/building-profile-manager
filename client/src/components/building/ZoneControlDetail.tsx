@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Eye, Edit } from "lucide-react";
+import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -108,14 +109,22 @@ const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
                     <Badge className="mr-2 bg-purple-100 text-purple-800">
                       {zone.reheatCoil ? 'With Reheat' : 'No Reheat'}
                     </Badge>
-                    <Button 
-                      variant="ghost"
-                      size="icon"
-                      className="text-primary-500 hover:text-primary-700"
-                      onClick={() => setSelectedZone(zone)}
-                    >
-                      <Eye className="h-5 w-5" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary-500 hover:text-primary-700"
+                        onClick={() => setSelectedZone(zone)}
+                      >
+                        <Eye className="h-5 w-5" />
+                      </Button>
+                      <EquipmentMoveDropdown
+                        equipmentId={zone.id}
+                        equipmentName={zone.vavId}
+                        currentType="zone"
+                        buildingId={buildingId}
+                      />
+                    </div>
                   </div>
                 </div>
                 
