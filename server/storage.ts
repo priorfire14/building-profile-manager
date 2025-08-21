@@ -81,7 +81,8 @@ export interface IStorage {
   deleteDocument(id: number): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
+// MemStorage is deprecated - DatabaseStorage is the active implementation
+export class MemStorage { // implements IStorage {
   private buildings: Map<number, Building>;
   private ahus: Map<number, AirHandlingUnit>;
   private pumps: Map<number, Pump>;
@@ -127,21 +128,30 @@ export class MemStorage implements IStorage {
     this.userId = 1;
     this.documentId = 1;
     
-    // Add a default user
-    this.createUser({
-      username: 'admin',
-      password: 'password123',
-      name: 'Admin User',
-      email: 'admin@example.com'
-    });
-    
-    // Add some sample buildings
-    this.initializeSampleData();
+    // Note: MemStorage is not currently used - DatabaseStorage is the active implementation
+    // this.initializeAsync();
   }
   
-  private initializeSampleData() {
+  private async initializeAsync() {
+    try {
+      // Add a default user
+      await this.createUser({
+        username: 'admin',
+        password: 'password123',
+        name: 'Admin User',
+        email: 'admin@example.com'
+      });
+      
+      // Add some sample buildings
+      await this.initializeSampleData();
+    } catch (error) {
+      console.error('Error initializing sample data:', error);
+    }
+  }
+  
+  private async initializeSampleData() {
     // Create sample buildings
-    const rutledgeTower = this.createBuilding({
+    const rutledgeTower = await this.createBuilding({
       name: 'Rutledge Tower',
       code: 'RT-101',
       type: 'Medical Office',
@@ -155,7 +165,7 @@ export class MemStorage implements IStorage {
       status: 'Complete'
     });
     
-    const mainHospital = this.createBuilding({
+    const mainHospital = await this.createBuilding({
       name: 'Main Hospital',
       code: 'MH-001',
       type: 'Healthcare',
@@ -169,7 +179,7 @@ export class MemStorage implements IStorage {
       status: 'Complete'
     });
     
-    const researchBuilding = this.createBuilding({
+    const researchBuilding = await this.createBuilding({
       name: 'Research Building',
       code: 'RB-201',
       type: 'Laboratory',
@@ -183,7 +193,7 @@ export class MemStorage implements IStorage {
       status: 'In Progress'
     });
     
-    const academicCenter = this.createBuilding({
+    const academicCenter = await this.createBuilding({
       name: 'Academic Center',
       code: 'AC-104',
       type: 'Education',
@@ -198,7 +208,7 @@ export class MemStorage implements IStorage {
     });
     
     // Create sample AHUs for Rutledge Tower
-    this.createAhu({
+    await this.createAhu({
       buildingId: rutledgeTower.id,
       ahuId: 'AHU-1',
       manufacturer: 'Trane',
@@ -224,7 +234,7 @@ export class MemStorage implements IStorage {
       image: 'https://pixabay.com/get/gcf4edfb048e58d553d4a70a2685d5cc397b4548633063795bfeaebc5c18ac9f2cf9a66107129ca505d20aaaf285f40bc97fb4a96b987c25ba173cc209cc241a2_1280.jpg'
     });
     
-    this.createAhu({
+    await this.createAhu({
       buildingId: rutledgeTower.id,
       ahuId: 'AHU-2',
       manufacturer: 'York',
@@ -250,7 +260,7 @@ export class MemStorage implements IStorage {
       image: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&h=200'
     });
     
-    this.createAhu({
+    await this.createAhu({
       buildingId: rutledgeTower.id,
       ahuId: 'AHU-3',
       manufacturer: 'Carrier',
@@ -293,7 +303,20 @@ export class MemStorage implements IStorage {
       ...building,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure all optional fields are null instead of undefined
+      code: building.code ?? null,
+      type: building.type ?? null,
+      yearBuilt: building.yearBuilt ?? null,
+      squareFootage: building.squareFootage ?? null,
+      floors: building.floors ?? null,
+      operatingHoursStart: building.operatingHoursStart ?? null,
+      operatingHoursEnd: building.operatingHoursEnd ?? null,
+      occupantDensity: building.occupantDensity ?? null,
+      buildingPhoto: building.buildingPhoto ?? null,
+      controlSequence: building.controlSequence ?? null,
+      energyOpportunities: building.energyOpportunities ?? null,
+      status: building.status ?? null
     };
     this.buildings.set(id, newBuilding);
     return newBuilding;
