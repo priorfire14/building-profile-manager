@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit } from "lucide-react";
+import { Plus, Eye, Edit, Trash2 } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -40,6 +40,15 @@ const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/zone-controls`] });
       setIsAddDialogOpen(false);
+    }
+  });
+
+  const deleteZoneControlMutation = useMutation({
+    mutationFn: (zoneId: number) => {
+      return apiRequest("DELETE", `/api/zone-controls/${zoneId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/zone-controls`] });
     }
   });
 
@@ -124,6 +133,19 @@ const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
                         currentType="zone"
                         buildingId={buildingId}
                       />
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-500 hover:text-red-700"
+                        onClick={() => {
+                          if (confirm(`Are you sure you want to delete ${zone.vavId}?`)) {
+                            deleteZoneControlMutation.mutate(zone.id);
+                          }
+                        }}
+                        disabled={deleteZoneControlMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>

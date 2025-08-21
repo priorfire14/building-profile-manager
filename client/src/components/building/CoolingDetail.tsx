@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit } from "lucide-react";
+import { Plus, Eye, Edit, Trash2 } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -40,6 +40,15 @@ const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/cooling-systems`] });
       setIsAddDialogOpen(false);
+    }
+  });
+
+  const deleteCoolingSystemMutation = useMutation({
+    mutationFn: (systemId: number) => {
+      return apiRequest("DELETE", `/api/cooling-systems/${systemId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/cooling-systems`] });
     }
   });
 
@@ -124,6 +133,19 @@ const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
                         currentType="cooling"
                         buildingId={buildingId}
                       />
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-500 hover:text-red-700"
+                        onClick={() => {
+                          if (confirm(`Are you sure you want to delete ${system.equipmentId}?`)) {
+                            deleteCoolingSystemMutation.mutate(system.id);
+                          }
+                        }}
+                        disabled={deleteCoolingSystemMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>

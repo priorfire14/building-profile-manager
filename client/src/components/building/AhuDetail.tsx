@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit } from "lucide-react";
+import { Plus, Eye, Edit, Trash2 } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -41,6 +41,15 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
       setIsAddDialogOpen(false);
+    }
+  });
+
+  const deleteAhuMutation = useMutation({
+    mutationFn: (ahuId: number) => {
+      return apiRequest("DELETE", `/api/ahus/${ahuId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
     }
   });
 
@@ -146,6 +155,19 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                         currentType="ahu"
                         buildingId={buildingId}
                       />
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-500 hover:text-red-700"
+                        onClick={() => {
+                          if (confirm(`Are you sure you want to delete ${ahu.ahuId}?`)) {
+                            deleteAhuMutation.mutate(ahu.id);
+                          }
+                        }}
+                        disabled={deleteAhuMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>

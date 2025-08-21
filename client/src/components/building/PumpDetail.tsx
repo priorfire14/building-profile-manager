@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit } from "lucide-react";
+import { Plus, Eye, Edit, Trash2 } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -40,6 +40,15 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/pumps`] });
       setIsAddDialogOpen(false);
+    }
+  });
+
+  const deletePumpMutation = useMutation({
+    mutationFn: (pumpId: number) => {
+      return apiRequest("DELETE", `/api/pumps/${pumpId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/pumps`] });
     }
   });
 
@@ -144,6 +153,19 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
                         currentType="pump"
                         buildingId={buildingId}
                       />
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-500 hover:text-red-700"
+                        onClick={() => {
+                          if (confirm(`Are you sure you want to delete ${pump.pumpId}?`)) {
+                            deletePumpMutation.mutate(pump.id);
+                          }
+                        }}
+                        disabled={deletePumpMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>

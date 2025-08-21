@@ -1317,6 +1317,62 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
+  // Delete equipment endpoints
+  app.delete("/api/ahus/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteAhu(parseInt(id));
+      res.json({ message: "AHU deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting AHU:", error);
+      res.status(500).json({ message: "Failed to delete AHU" });
+    }
+  });
+
+  app.delete("/api/pumps/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deletePump(parseInt(id));
+      res.json({ message: "Pump deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting pump:", error);
+      res.status(500).json({ message: "Failed to delete pump" });
+    }
+  });
+
+  app.delete("/api/cooling-systems/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteCoolingSystem(parseInt(id));
+      res.json({ message: "Cooling system deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting cooling system:", error);
+      res.status(500).json({ message: "Failed to delete cooling system" });
+    }
+  });
+
+  app.delete("/api/heating-systems/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteHeatingSystem(parseInt(id));
+      res.json({ message: "Heating system deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting heating system:", error);
+      res.status(500).json({ message: "Failed to delete heating system" });
+    }
+  });
+
+  app.delete("/api/zone-controls/:id", async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteZoneControl(parseInt(id));
+      res.json({ message: "Zone control deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting zone control:", error);
+      res.status(500).json({ message: "Failed to delete zone control" });
+    }
+  });
+
   // Move equipment between categories
   app.post("/api/equipment/move", async (req: Request, res: Response) => {
     try {
