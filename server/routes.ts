@@ -1107,7 +1107,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
-  // Reindex all documents for a building
+  // Reindex all documents for a building (with memory optimization)
   app.post("/api/buildings/:buildingId/reindex", async (req: Request, res: Response) => {
     try {
       const buildingId = parseInt(req.params.buildingId);
@@ -1126,13 +1126,22 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
       
       let totalChunks = 0;
       const processedFiles: string[] = [];
+      const failedFiles: string[] = [];
       
+      // Process documents one at a time with memory management
       for (const document of documents) {
         try {
           const extension = getFileExtension(document.originalName);
           const mimeType = getMimeTypeFromExtension(extension);
           
-          console.log(`Reindexing: ${document.originalName}`);
+          console.log(`Processing: ${document.originalName} (${mimeType})`);
+          
+          // Skip large PDF files temporarily to prevent memory issues
+          if (mimeType === 'application/pdf') {
+            console.log(`Skipping PDF ${document.originalName} - use individual file processing instead`);
+            failedFiles.push(document.originalName + ' (PDF processing disabled for bulk operations)');
+            continue;
+          }
           
           const parsedContent = await parseFile(document.filePath, mimeType);
           const chunks = chunkDocument(parsedContent, document.originalName);
@@ -1150,16 +1159,24 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           totalChunks += chunks.length;
           processedFiles.push(document.originalName);
           
+          // Force garbage collection between large files
+          if (global.gc) {
+            global.gc();
+          }
+          
         } catch (fileError) {
           console.error(`Error processing file ${document.originalName}:`, fileError);
+          failedFiles.push(document.originalName);
         }
       }
       
       res.json({ 
         message: "Reindexing completed",
         processedFiles,
+        failedFiles,
         totalChunks,
-        filesCount: processedFiles.length
+        filesCount: processedFiles.length,
+        note: failedFiles.length > 0 ? "Some files were skipped. Use individual file processing for PDFs." : undefined
       });
       
     } catch (error) {

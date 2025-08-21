@@ -87,7 +87,13 @@ except Exception as e:
     print(json.dumps({"error": str(e)}))
 `;
       
-      const { stdout, stderr } = await execAsync(`python3 -c "${pythonScript.replace(/"/g, '\\"')}"`);
+      // Use timeout to prevent hanging
+      const { stdout, stderr } = await Promise.race([
+        execAsync(`timeout 30s python3 -c "${pythonScript.replace(/"/g, '\\"')}"`),
+        new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error('PDF processing timeout')), 35000)
+        )
+      ]);
       
       if (stderr && stderr.includes('Error')) {
         throw new Error(stderr);
@@ -99,9 +105,21 @@ except Exception as e:
         throw new Error(result.error);
       }
       
+      // Limit content size to prevent memory issues
+      const maxContentLength = 100000; // 100KB per PDF
+      let text = result.text || '';
+      if (text.length > maxContentLength) {
+        text = text.substring(0, maxContentLength) + '...\n[Content truncated due to size limits]';
+      }
+      
       return {
-        text: result.text || '',
-        pages: result.pages || []
+        text,
+        pages: (result.pages || []).map((page: any) => ({
+          ...page,
+          content: page.content?.length > 10000 ? 
+            page.content.substring(0, 10000) + '...' : 
+            page.content
+        }))
       };
       
     } finally {
