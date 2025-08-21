@@ -107,6 +107,15 @@ const BuildingDetail = () => {
       console.error("Error exporting building:", error);
     }
   };
+
+  const handlePrintReport = () => {
+    const printWindow = window.open(`/api/buildings/${buildingId}/print`, '_blank');
+    if (printWindow) {
+      printWindow.onload = () => {
+        printWindow.print();
+      };
+    }
+  };
   
   const getStatusBadgeClass = (status: string) => {
     switch (status.toLowerCase()) {
@@ -197,7 +206,7 @@ const BuildingDetail = () => {
                 <FileDown className="h-4 w-4 mr-2" />
                 Export to Excel
               </Button>
-              <Button variant="outline">
+              <Button variant="outline" onClick={handlePrintReport}>
                 <Printer className="h-4 w-4 mr-2" />
                 Print Report
               </Button>

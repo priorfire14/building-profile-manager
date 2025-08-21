@@ -572,6 +572,320 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Export route for building data
+  // Print building report as HTML
+  app.get("/api/buildings/:id/print", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.id);
+      
+      // Fetch all building data
+      const building = await storage.getBuilding(buildingId);
+      if (!building) {
+        return res.status(404).json({ message: "Building not found" });
+      }
+
+      const [ahus, pumps, coolingSystems, heatingSystems, zoneControls] = await Promise.all([
+        storage.getAhusByBuildingId(buildingId),
+        storage.getPumpsByBuildingId(buildingId),
+        storage.getCoolingSystemsByBuildingId(buildingId),
+        storage.getHeatingSystemsByBuildingId(buildingId),
+        storage.getZoneControlsByBuildingId(buildingId)
+      ]);
+
+      let energyUsage, maintenance;
+      try {
+        energyUsage = await storage.getEnergyUsageByBuildingId(buildingId);
+        maintenance = await storage.getMaintenanceByBuildingId(buildingId);
+      } catch (error) {
+        energyUsage = null;
+        maintenance = null;
+      }
+
+      // Generate HTML report
+      const reportDate = new Date().toLocaleDateString();
+      const html = `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Building Report - ${building.name}</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            line-height: 1.4;
+            color: #333;
+        }
+        .header { 
+            text-align: center; 
+            border-bottom: 2px solid #0066cc; 
+            padding-bottom: 15px; 
+            margin-bottom: 30px; 
+        }
+        .building-info { 
+            background: #f8f9fa; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin-bottom: 25px; 
+        }
+        .section { 
+            margin-bottom: 30px; 
+            page-break-inside: avoid; 
+        }
+        .section-title { 
+            background: #0066cc; 
+            color: white; 
+            padding: 8px 15px; 
+            margin: 0 0 15px 0; 
+            font-size: 16px; 
+            font-weight: bold; 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-bottom: 15px; 
+        }
+        th, td { 
+            border: 1px solid #ddd; 
+            padding: 8px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #f2f2f2; 
+            font-weight: bold; 
+        }
+        .info-grid { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 15px; 
+            margin-bottom: 15px; 
+        }
+        .info-item { 
+            padding: 8px; 
+            border-left: 3px solid #0066cc; 
+            background: #f8f9fa; 
+        }
+        .info-label { 
+            font-weight: bold; 
+            color: #666; 
+            font-size: 12px; 
+            text-transform: uppercase; 
+        }
+        .info-value { 
+            font-size: 14px; 
+            margin-top: 2px; 
+        }
+        @media print {
+            body { margin: 0; }
+            .section { page-break-inside: avoid; }
+            .section-title { background: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Building Systems Report</h1>
+        <h2>${building.name}</h2>
+        <p>Generated on ${reportDate}</p>
+    </div>
+
+    <div class="building-info">
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Building Code</div>
+                <div class="info-value">${building.code || 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Type</div>
+                <div class="info-value">${building.type || 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Year Built</div>
+                <div class="info-value">${building.yearBuilt || 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Square Footage</div>
+                <div class="info-value">${building.squareFootage ? building.squareFootage.toLocaleString() + ' sq ft' : 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Floors</div>
+                <div class="info-value">${building.floors || 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Operating Hours</div>
+                <div class="info-value">${(building.operatingHoursStart && building.operatingHoursEnd) ? `${building.operatingHoursStart} - ${building.operatingHoursEnd}` : 'N/A'}</div>
+            </div>
+        </div>
+    </div>
+
+    ${ahus.length > 0 ? `
+    <div class="section">
+        <h2 class="section-title">Air Handling Units (${ahus.length})</h2>
+        <table>
+            <tr>
+                <th>Unit ID</th>
+                <th>Manufacturer</th>
+                <th>Model</th>
+                <th>System Type</th>
+                <th>Design CFM</th>
+                <th>Areas Served</th>
+            </tr>
+            ${ahus.map(ahu => `
+            <tr>
+                <td>${ahu.ahuId}</td>
+                <td>${ahu.manufacturer || 'N/A'}</td>
+                <td>${ahu.model || 'N/A'}</td>
+                <td>${ahu.systemType || 'N/A'}</td>
+                <td>${ahu.designCfm || 'N/A'}</td>
+                <td>${ahu.areasServed || 'N/A'}</td>
+            </tr>
+            `).join('')}
+        </table>
+    </div>
+    ` : ''}
+
+    ${pumps.length > 0 ? `
+    <div class="section">
+        <h2 class="section-title">Pump Systems (${pumps.length})</h2>
+        <table>
+            <tr>
+                <th>Pump ID</th>
+                <th>Type</th>
+                <th>Manufacturer</th>
+                <th>Horsepower</th>
+                <th>Flow Rate</th>
+                <th>Control Type</th>
+            </tr>
+            ${pumps.map(pump => `
+            <tr>
+                <td>${pump.pumpId}</td>
+                <td>${pump.type || 'N/A'}</td>
+                <td>${pump.manufacturer || 'N/A'}</td>
+                <td>${pump.horsepower || 'N/A'}</td>
+                <td>${pump.flowRate || 'N/A'}</td>
+                <td>${pump.controlType || 'N/A'}</td>
+            </tr>
+            `).join('')}
+        </table>
+    </div>
+    ` : ''}
+
+    ${coolingSystems.length > 0 ? `
+    <div class="section">
+        <h2 class="section-title">Cooling Systems (${coolingSystems.length})</h2>
+        <table>
+            <tr>
+                <th>Equipment ID</th>
+                <th>Type</th>
+                <th>Capacity</th>
+                <th>Efficiency Rating</th>
+            </tr>
+            ${coolingSystems.map(system => `
+            <tr>
+                <td>${system.equipmentId}</td>
+                <td>${system.type || 'N/A'}</td>
+                <td>${system.capacity || 'N/A'}</td>
+                <td>${system.efficiencyRating || 'N/A'}</td>
+            </tr>
+            `).join('')}
+        </table>
+    </div>
+    ` : ''}
+
+    ${heatingSystems.length > 0 ? `
+    <div class="section">
+        <h2 class="section-title">Heating Systems (${heatingSystems.length})</h2>
+        <table>
+            <tr>
+                <th>Equipment ID</th>
+                <th>Fuel Type</th>
+                <th>Capacity</th>
+                <th>Efficiency</th>
+            </tr>
+            ${heatingSystems.map(system => `
+            <tr>
+                <td>${system.equipmentId}</td>
+                <td>${system.fuelType || 'N/A'}</td>
+                <td>${system.capacity || 'N/A'}</td>
+                <td>${system.efficiency || 'N/A'}</td>
+            </tr>
+            `).join('')}
+        </table>
+    </div>
+    ` : ''}
+
+    ${zoneControls.length > 0 ? `
+    <div class="section">
+        <h2 class="section-title">Zone Controls (${zoneControls.length})</h2>
+        <table>
+            <tr>
+                <th>VAV ID</th>
+                <th>Control Type</th>
+                <th>Max CFM</th>
+                <th>Min CFM</th>
+                <th>Reheat Coil</th>
+            </tr>
+            ${zoneControls.map(zone => `
+            <tr>
+                <td>${zone.vavId}</td>
+                <td>${zone.controlType || 'N/A'}</td>
+                <td>${zone.maxCfm || 'N/A'}</td>
+                <td>${zone.minCfm || 'N/A'}</td>
+                <td>${zone.reheatCoil ? 'Yes' : 'No'}</td>
+            </tr>
+            `).join('')}
+        </table>
+    </div>
+    ` : ''}
+
+    ${energyUsage ? `
+    <div class="section">
+        <h2 class="section-title">Energy Usage</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Annual Consumption</div>
+                <div class="info-value">${energyUsage.annualConsumption || 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Peak Demand</div>
+                <div class="info-value">${energyUsage.peakDemand || 'N/A'}</div>
+            </div>
+        </div>
+    </div>
+    ` : ''}
+
+    ${maintenance ? `
+    <div class="section">
+        <h2 class="section-title">Maintenance Information</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Maintenance Schedule</div>
+                <div class="info-value">${maintenance.maintenanceSchedule || 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Last Service Date</div>
+                <div class="info-value">${maintenance.lastServiceDate || 'N/A'}</div>
+            </div>
+        </div>
+    </div>
+    ` : ''}
+
+    <div style="margin-top: 50px; text-align: center; color: #666; font-size: 12px;">
+        Report generated by Building Profile Manager on ${reportDate}
+    </div>
+</body>
+</html>`;
+
+      res.setHeader('Content-Type', 'text/html');
+      res.send(html);
+
+    } catch (error) {
+      console.error("Error generating print report:", error);
+      res.status(500).json({ 
+        message: "Failed to generate print report", 
+        error: (error as Error).message 
+      });
+    }
+  });
+
   app.get("/api/buildings/:id/export", async (req: Request, res: Response) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
