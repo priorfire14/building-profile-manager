@@ -25,6 +25,7 @@ import ZoneControlDetail from "@/components/building/ZoneControlDetail";
 import EnergyUsageDetail from "@/components/building/EnergyUsageDetail";
 import MaintenanceDetail from "@/components/building/MaintenanceDetail";
 import DocumentDetail from "@/components/building/DocumentDetail";
+import ChatTab from "@/components/building/ChatTab";
 import EquipmentImport from "@/components/equipment/EquipmentPDFImport";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -252,6 +253,9 @@ const BuildingDetail = () => {
           <TabsTrigger value="documents" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
             Attachments
           </TabsTrigger>
+          <TabsTrigger value="chat" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            Chat
+          </TabsTrigger>
         </TabsList>
         
         <TabsContent value="about" className="mt-0">
@@ -351,6 +355,10 @@ const BuildingDetail = () => {
 
         <TabsContent value="documents">
           <DocumentDetail buildingId={buildingId} />
+        </TabsContent>
+
+        <TabsContent value="chat">
+          <ChatTab buildingId={buildingId} buildingName={building.name} />
         </TabsContent>
       </Tabs>
     </div>

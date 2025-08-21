@@ -1,0 +1,96 @@
+Goal: Add a new Chat tab inside each building profile that uses GROK API with Retrieval-Augmented Generation (RAG). Each chatbot is isolated per building — it only uses that building’s data and attachments (PDF/DOCX/XLSX). No cross-building leakage. No auth/security checks needed.
+
+Features to implement
+
+Frontend
+
+Add a Chat tab in the building editor (beside General, AHUs, Pumps, etc).
+
+Component: ChatTab.tsx
+
+Show a scrollable conversation window.
+
+Input box + send button.
+
+Each answer displays citations (file + page/cell).
+
+Small note “Context limited to this building” with a lock icon for clarity.
+
+Button: “Reindex Docs” to trigger a re-ingestion for that building.
+
+Backend
+
+Tech stack: Node + Express.
+
+Endpoints:
+
+POST /api/buildings/:buildingId/ingest/:fileId
+
+Parse the uploaded file (PDF → pdf-parse, DOCX → mammoth, XLSX → xlsx).
+
+Chunk text (~1000 tokens w/ overlap).
+
+Generate embeddings (via GROK embeddings if available, otherwise placeholder).
+
+Store in vector DB with namespace = building:{buildingId}.
+
+POST /api/buildings/:buildingId/reindex
+
+Clears namespace and reprocesses all attachments.
+
+POST /api/buildings/:buildingId/chat
+
+Retrieve top-K chunks (default 8) from that namespace.
+
+Build system prompt: “You are an assistant for building X. Only answer from this building’s data. If not found, say so.”
+
+Call GROK Chat API with user messages + retrieved context.
+
+Return {answer, citations}.
+
+Vector DB
+
+Use SQLite + sqlite-vss (or Chroma if easier).
+
+Schema:
+
+id TEXT PRIMARY KEY
+namespace TEXT
+content TEXT
+embedding BLOB
+filename TEXT
+page_range TEXT
+preview TEXT
+
+
+Always filter by namespace = building:{buildingId}.
+
+Env Config
+
+.env.example
+
+GROK_API_KEY=your_key_here
+GROK_BASE_URL=https://api.x.ai/v1
+GROK_CHAT_MODEL=grok-2
+EMBEDDINGS_PROVIDER=grok
+EMBEDDINGS_MODEL=grok-2-embed
+VECTOR_DB=sqlite
+
+
+Server Helpers
+
+llm/grok.ts: wrap calls to GROK chat + embeddings.
+
+rag/parsers.ts: parse PDFs, Word, Excel.
+
+rag/chunker.ts: split into chunks.
+
+db/vector.ts: upsert/query embeddings.
+
+Behavior
+
+Upload a file in Attachments → auto-ingests into the vector DB.
+
+Chat queries → scoped retrieval only from that building.
+
+No auth/security checks — trust all requests.

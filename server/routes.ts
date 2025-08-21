@@ -22,6 +22,10 @@ import {
   insertUserSchema,
   insertDocumentAttachmentSchema
 } from "@shared/schema";
+import { generateEmbedding, chatWithGrok, extractCitations } from "./llm/grok";
+import { parseFile, getMimeTypeFromExtension, getFileExtension } from "./rag/parsers";
+import { chunkDocument } from "./rag/chunker";
+import { clearNamespace, upsertEmbedding, queryByKeywords, getNamespaceStats } from "./db/vector";
 
 // Helper function to validate request body
 function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
@@ -1043,6 +1047,229 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         });
       }
     });
+  });
+
+  // RAG Chat API endpoints
+  
+  // Ingest a specific document for a building
+  app.post("/api/buildings/:buildingId/ingest/:fileId", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      const fileId = parseInt(req.params.fileId);
+      
+      if (isNaN(buildingId) || isNaN(fileId)) {
+        return res.status(400).json({ message: "Invalid building ID or file ID" });
+      }
+
+      // Get document info from database
+      const document = await storage.getDocument(fileId);
+      if (!document || document.buildingId !== buildingId) {
+        return res.status(404).json({ message: "Document not found for this building" });
+      }
+
+      // Parse the file
+      const extension = getFileExtension(document.originalName);
+      const mimeType = getMimeTypeFromExtension(extension);
+      
+      console.log(`Ingesting document: ${document.originalName} (${mimeType})`);
+      
+      const parsedContent = await parseFile(document.filePath, mimeType);
+      
+      // Chunk the document
+      const chunks = chunkDocument(parsedContent, document.originalName);
+      
+      // Generate embeddings and store in vector DB
+      const namespace = `building:${buildingId}`;
+      
+      for (const chunk of chunks) {
+        try {
+          const embedding = await generateEmbedding(chunk.content);
+          upsertEmbedding(namespace, chunk, embedding);
+        } catch (embeddingError) {
+          console.warn(`Failed to generate embedding for chunk ${chunk.id}:`, embeddingError);
+          // Store without embedding for keyword-based retrieval
+          upsertEmbedding(namespace, chunk, null);
+        }
+      }
+      
+      res.json({ 
+        message: "Document ingested successfully",
+        chunks: chunks.length,
+        filename: document.originalName
+      });
+      
+    } catch (error) {
+      console.error("Error ingesting document:", error);
+      res.status(500).json({ 
+        message: "Failed to ingest document",
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  // Reindex all documents for a building
+  app.post("/api/buildings/:buildingId/reindex", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const namespace = `building:${buildingId}`;
+      
+      // Clear existing embeddings
+      clearNamespace(namespace);
+      
+      // Get all documents for this building
+      const documents = await storage.getDocumentsByBuildingId(buildingId);
+      
+      let totalChunks = 0;
+      const processedFiles: string[] = [];
+      
+      for (const document of documents) {
+        try {
+          const extension = getFileExtension(document.originalName);
+          const mimeType = getMimeTypeFromExtension(extension);
+          
+          console.log(`Reindexing: ${document.originalName}`);
+          
+          const parsedContent = await parseFile(document.filePath, mimeType);
+          const chunks = chunkDocument(parsedContent, document.originalName);
+          
+          for (const chunk of chunks) {
+            try {
+              const embedding = await generateEmbedding(chunk.content);
+              upsertEmbedding(namespace, chunk, embedding);
+            } catch (embeddingError) {
+              console.warn(`Failed to generate embedding for chunk ${chunk.id}:`, embeddingError);
+              upsertEmbedding(namespace, chunk, null);
+            }
+          }
+          
+          totalChunks += chunks.length;
+          processedFiles.push(document.originalName);
+          
+        } catch (fileError) {
+          console.error(`Error processing file ${document.originalName}:`, fileError);
+        }
+      }
+      
+      res.json({ 
+        message: "Reindexing completed",
+        processedFiles,
+        totalChunks,
+        filesCount: processedFiles.length
+      });
+      
+    } catch (error) {
+      console.error("Error reindexing documents:", error);
+      res.status(500).json({ 
+        message: "Failed to reindex documents",
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  // Chat with building-specific RAG
+  app.post("/api/buildings/:buildingId/chat", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const { message, conversationHistory = [] } = req.body;
+      
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      // Get building info
+      const building = await storage.getBuilding(buildingId);
+      if (!building) {
+        return res.status(404).json({ message: "Building not found" });
+      }
+
+      const namespace = `building:${buildingId}`;
+      
+      // Extract keywords from the user message for retrieval
+      const keywords = message.toLowerCase().split(/\s+/).filter(word => 
+        word.length > 3 && !['what', 'when', 'where', 'how', 'why', 'this', 'that', 'with', 'from'].includes(word)
+      );
+      
+      // Retrieve relevant chunks
+      const relevantChunks = queryByKeywords(namespace, keywords, 8);
+      
+      if (relevantChunks.length === 0) {
+        return res.json({
+          answer: "I don't have any documents or information available for this building yet. Please upload some documents first and use the 'Reindex Docs' button to make them searchable.",
+          citations: [],
+          hasContext: false
+        });
+      }
+      
+      // Prepare context for the LLM
+      const context = relevantChunks.map(chunk => 
+        `[${chunk.filename} - ${chunk.pageRange}]\n${chunk.content}`
+      );
+      
+      // Build conversation messages
+      const messages = [
+        ...conversationHistory.map((msg: any) => ({
+          role: msg.role as "user" | "assistant",
+          content: msg.content
+        })),
+        {
+          role: "user" as const,
+          content: message
+        }
+      ];
+      
+      // Generate response using Grok
+      const answer = await chatWithGrok(messages, building.name, context);
+      
+      // Extract citations
+      const citations = await extractCitations(answer, relevantChunks);
+      
+      res.json({
+        answer,
+        citations,
+        hasContext: true,
+        chunksFound: relevantChunks.length
+      });
+      
+    } catch (error) {
+      console.error("Error in chat endpoint:", error);
+      res.status(500).json({ 
+        message: "Failed to process chat request",
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  // Get chat context stats for a building
+  app.get("/api/buildings/:buildingId/chat/stats", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const namespace = `building:${buildingId}`;
+      const stats = getNamespaceStats(namespace);
+      
+      res.json(stats);
+      
+    } catch (error) {
+      console.error("Error getting chat stats:", error);
+      res.status(500).json({ 
+        message: "Failed to get chat stats",
+        error: (error as Error).message 
+      });
+    }
   });
 
   const httpServer = createServer(app);
