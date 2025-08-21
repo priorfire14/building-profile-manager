@@ -24,6 +24,7 @@ import {
 } from "@shared/schema";
 import { generateEmbedding, chatWithGrok, extractCitations } from "./llm/grok";
 import { getBuildingContextData, formatBuildingContextForAI } from "./llm/buildingContext";
+import { processLocalChat } from "./chat/localChat";
 import { parseFile, getMimeTypeFromExtension, getFileExtension } from "./rag/parsers";
 import { chunkDocument } from "./rag/chunker";
 import { clearNamespace, upsertEmbedding, queryByKeywords, getNamespaceStats } from "./db/vector";
@@ -1189,7 +1190,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
-  // Enhanced chat with building-specific data + documents
+  // Smart chat with fallback: AI-powered or local processing
   app.post("/api/buildings/:buildingId/chat", async (req: Request, res: Response) => {
     try {
       const buildingId = parseInt(req.params.buildingId);
@@ -1198,7 +1199,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         return res.status(400).json({ message: "Invalid building ID" });
       }
 
-      const { message, conversationHistory = [] } = req.body;
+      const { message, conversationHistory = [], useLocalChat = false } = req.body;
       
       if (!message || typeof message !== 'string') {
         return res.status(400).json({ message: "Message is required" });
@@ -1210,49 +1211,79 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         return res.status(404).json({ message: "Building not found" });
       }
 
-      const namespace = `building:${buildingId}`;
-      
-      // Extract keywords from the user message for document retrieval
-      const keywords = message.toLowerCase().split(/\s+/).filter(word => 
-        word.length > 3 && !['what', 'when', 'where', 'how', 'why', 'this', 'that', 'with', 'from'].includes(word)
-      );
-      
-      // Retrieve relevant document chunks if available
-      const relevantChunks = queryByKeywords(namespace, keywords, 5);
-      
-      // Prepare comprehensive context - building data + documents
-      const buildingDataContext = formatBuildingContextForAI(buildingContext);
-      const documentContext = relevantChunks.map(chunk => 
-        `[Document: ${chunk.filename} - ${chunk.pageRange}]\n${chunk.content}`
-      );
-      
-      const allContext = [buildingDataContext, ...documentContext];
-      
-      // Build conversation messages
-      const messages = [
-        ...conversationHistory.map((msg: any) => ({
-          role: msg.role as "user" | "assistant",
-          content: msg.content
-        })),
-        {
-          role: "user" as const,
-          content: message
-        }
-      ];
-      
-      // Generate response using Grok with comprehensive context
-      const answer = await chatWithGrok(messages, buildingContext.building.name, allContext);
-      
-      // Extract citations from documents if relevant
-      const citations = await extractCitations(answer, relevantChunks);
-      
-      res.json({
-        answer,
-        citations,
-        hasContext: true,
-        chunksFound: relevantChunks.length,
-        dataSource: relevantChunks.length > 0 ? 'building_data_and_documents' : 'building_data_only'
-      });
+      // If local chat is requested or AI fails, use local processing
+      if (useLocalChat) {
+        const localResponse = processLocalChat(message, buildingContext);
+        return res.json({
+          answer: localResponse.answer,
+          suggestions: localResponse.suggestions,
+          citations: [],
+          hasContext: true,
+          chunksFound: 0,
+          dataSource: localResponse.dataSource
+        });
+      }
+
+      // Try AI-powered chat first
+      try {
+        const namespace = `building:${buildingId}`;
+        
+        // Extract keywords from the user message for document retrieval
+        const keywords = message.toLowerCase().split(/\s+/).filter(word => 
+          word.length > 3 && !['what', 'when', 'where', 'how', 'why', 'this', 'that', 'with', 'from'].includes(word)
+        );
+        
+        // Retrieve relevant document chunks if available
+        const relevantChunks = queryByKeywords(namespace, keywords, 5);
+        
+        // Prepare comprehensive context - building data + documents
+        const buildingDataContext = formatBuildingContextForAI(buildingContext);
+        const documentContext = relevantChunks.map(chunk => 
+          `[Document: ${chunk.filename} - ${chunk.pageRange}]\n${chunk.content}`
+        );
+        
+        const allContext = [buildingDataContext, ...documentContext];
+        
+        // Build conversation messages
+        const messages = [
+          ...conversationHistory.map((msg: any) => ({
+            role: msg.role as "user" | "assistant",
+            content: msg.content
+          })),
+          {
+            role: "user" as const,
+            content: message
+          }
+        ];
+        
+        // Generate response using Grok with comprehensive context
+        const answer = await chatWithGrok(messages, buildingContext.building.name, allContext);
+        
+        // Extract citations from documents if relevant
+        const citations = await extractCitations(answer, relevantChunks);
+        
+        return res.json({
+          answer,
+          citations,
+          hasContext: true,
+          chunksFound: relevantChunks.length,
+          dataSource: relevantChunks.length > 0 ? 'ai_with_documents' : 'ai_with_building_data'
+        });
+
+      } catch (aiError) {
+        console.log("AI chat failed, falling back to local chat:", (aiError as Error).message);
+        
+        // Fallback to local chat if AI fails
+        const localResponse = processLocalChat(message, buildingContext);
+        return res.json({
+          answer: localResponse.answer + "\n\n*Note: Using local chat due to AI service unavailability.*",
+          suggestions: localResponse.suggestions,
+          citations: [],
+          hasContext: true,
+          chunksFound: 0,
+          dataSource: 'local_fallback'
+        });
+      }
       
     } catch (error) {
       console.error("Error in chat endpoint:", error);

@@ -5,10 +5,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send, RotateCcw, Lock, FileText, Bot, User } from "lucide-react";
+import { Send, RotateCcw, Lock, FileText, Bot, User, Cpu, Database } from "lucide-react";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -39,6 +41,7 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [useLocalChat, setUseLocalChat] = useState(true); // Default to local chat
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -62,7 +65,8 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           message, 
-          conversationHistory 
+          conversationHistory,
+          useLocalChat 
         }),
       });
 
@@ -170,10 +174,28 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
             </CardTitle>
             <CardDescription className="flex items-center gap-2 mt-1">
               <Lock className="h-3 w-3" />
-              Context limited to {buildingName} data
+              {useLocalChat ? 'Local data processing' : 'AI-powered analysis'} for {buildingName}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+            {/* Chat Mode Toggle */}
+            <div className="flex items-center space-x-2">
+              <Label htmlFor="chat-mode" className="text-xs text-neutral-600">
+                {useLocalChat ? 'Local' : 'AI'}
+              </Label>
+              <Switch 
+                id="chat-mode"
+                checked={!useLocalChat}
+                onCheckedChange={(checked) => setUseLocalChat(!checked)}
+                className="data-[state=checked]:bg-blue-600"
+              />
+              {useLocalChat ? (
+                <Database className="h-3 w-3 text-neutral-500" />
+              ) : (
+                <Cpu className="h-3 w-3 text-blue-600" />
+              )}
+            </div>
+            
             <Badge variant="outline" className="text-xs">
               <span>{chatStats ? String((chatStats as any).chunkCount || 0) : '0'} chunks • {chatStats ? String((chatStats as any).documentCount || 0) : '0'} docs</span>
             </Badge>
