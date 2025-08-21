@@ -113,8 +113,9 @@ Excel export functionality for comprehensive building reports:
 ## Changelog
 
 Changelog:
-- August 20, 2025: Enhanced Excel import functionality with ExcelJS library, automatic equipment classification, and improved error handling
-- June 24, 2025. Initial setup
+- August 21, 2025: Enhanced document upload system with multiple file support, improved UI with individual file management, and fixed building detail display issues
+- August 20, 2025: Enhanced Excel import functionality with ExcelJS library, automatic equipment classification, and improved error handling  
+- June 24, 2025: Initial setup
 
 ## User Preferences
 

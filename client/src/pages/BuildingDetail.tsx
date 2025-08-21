@@ -262,31 +262,59 @@ const BuildingDetail = () => {
                 <h3 className="text-lg font-semibold text-neutral-900">Building Information</h3>
               </div>
               
-              {building.location && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-medium text-neutral-500 mb-1">Location</h4>
-                  <p className="text-neutral-900">{building.location}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-medium text-neutral-500 mb-1">Building Code</h4>
+                    <p className="text-neutral-900">{building.code || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-neutral-500 mb-1">Building Type</h4>
+                    <p className="text-neutral-900">{building.type || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-neutral-500 mb-1">Year Built</h4>
+                    <p className="text-neutral-900">{building.yearBuilt || 'Not specified'}</p>
+                  </div>
                 </div>
-              )}
-              
-              {building.description && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-medium text-neutral-500 mb-2">Description</h4>
-                  <div className="prose prose-sm max-w-none">
-                    <p className="text-neutral-700 leading-relaxed whitespace-pre-line">
-                      {building.description}
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-medium text-neutral-500 mb-1">Square Footage</h4>
+                    <p className="text-neutral-900">{building.squareFootage ? building.squareFootage.toLocaleString() + ' sq ft' : 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-neutral-500 mb-1">Number of Floors</h4>
+                    <p className="text-neutral-900">{building.floors || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-neutral-500 mb-1">Operating Hours</h4>
+                    <p className="text-neutral-900">
+                      {building.operatingHoursStart && building.operatingHoursEnd 
+                        ? `${building.operatingHoursStart} - ${building.operatingHoursEnd}`
+                        : 'Not specified'}
                     </p>
                   </div>
                 </div>
+              </div>
+
+              {building.occupantDensity && (
+                <div className="mt-6 pt-6 border-t">
+                  <h4 className="text-sm font-medium text-neutral-500 mb-1">Occupant Density</h4>
+                  <p className="text-neutral-900">{building.occupantDensity}</p>
+                </div>
               )}
-              
-              {!building.description && !building.location && (
-                <div className="text-center py-8">
-                  <Info className="h-12 w-12 text-neutral-300 mx-auto mb-4" />
-                  <p className="text-neutral-500">No additional building information available.</p>
-                  <p className="text-sm text-neutral-400 mt-1">
-                    Edit the building profile to add a description and location details.
-                  </p>
+
+              {building.controlSequence && (
+                <div className="mt-4">
+                  <h4 className="text-sm font-medium text-neutral-500 mb-2">Control Sequence</h4>
+                  <p className="text-neutral-700 whitespace-pre-line">{building.controlSequence}</p>
+                </div>
+              )}
+
+              {building.energyOpportunities && (
+                <div className="mt-4">
+                  <h4 className="text-sm font-medium text-neutral-500 mb-2">Energy Opportunities</h4>
+                  <p className="text-neutral-700 whitespace-pre-line">{building.energyOpportunities}</p>
                 </div>
               )}
             </CardContent>
