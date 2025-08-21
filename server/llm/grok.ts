@@ -72,7 +72,7 @@ BUILDING CONTEXT:
 ${context.join('\n\n')}`;
 
   const response = await grok.chat.completions.create({
-    model: "grok-2-1212",
+    model: "grok-4",
     messages: [
       { role: "system", content: systemPrompt },
       ...messages

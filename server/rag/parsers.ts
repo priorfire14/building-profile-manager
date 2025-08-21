@@ -40,10 +40,91 @@ export async function parseFile(filePath: string, mimeType: string): Promise<Par
 }
 
 async function parsePDF(buffer: Buffer): Promise<ParsedContent> {
-  // Temporary workaround: disable PDF parsing to prevent startup failures
-  // This will allow the app to start successfully
-  console.log('PDF parsing temporarily disabled to prevent startup issues');
-  throw new Error('PDF parsing is temporarily disabled. Please contact support for assistance with PDF document processing.');
+  try {
+    // Use Python pdfplumber package via child process since it's more reliable
+    const { exec } = await import('child_process');
+    const { promisify } = await import('util');
+    const execAsync = promisify(exec);
+    const fs = await import('fs');
+    const path = await import('path');
+    const os = await import('os');
+
+    // Create a temporary file
+    const tempDir = os.tmpdir();
+    const tempFileName = `pdf_${Date.now()}_${Math.random().toString(36).substring(7)}.pdf`;
+    const tempFilePath = path.join(tempDir, tempFileName);
+    
+    try {
+      // Write buffer to temporary file
+      fs.writeFileSync(tempFilePath, buffer);
+      
+      // Use Python pdfplumber to extract text
+      const pythonScript = `
+import pdfplumber
+import sys
+import json
+
+try:
+    with pdfplumber.open("${tempFilePath}") as pdf:
+        pages = []
+        full_text = ""
+        
+        for i, page in enumerate(pdf.pages):
+            page_text = page.extract_text() or ""
+            pages.append({
+                "pageNumber": i + 1,
+                "content": page_text
+            })
+            full_text += page_text + "\\n\\n"
+        
+        result = {
+            "text": full_text.strip(),
+            "pages": pages
+        }
+        print(json.dumps(result))
+        
+except Exception as e:
+    print(json.dumps({"error": str(e)}))
+`;
+      
+      const { stdout, stderr } = await execAsync(`python3 -c "${pythonScript.replace(/"/g, '\\"')}"`);
+      
+      if (stderr && stderr.includes('Error')) {
+        throw new Error(stderr);
+      }
+      
+      const result = JSON.parse(stdout);
+      
+      if (result.error) {
+        throw new Error(result.error);
+      }
+      
+      return {
+        text: result.text || '',
+        pages: result.pages || []
+      };
+      
+    } finally {
+      // Clean up temporary file
+      try {
+        fs.unlinkSync(tempFilePath);
+      } catch (cleanupError) {
+        console.warn('Could not clean up temporary PDF file:', cleanupError);
+      }
+    }
+    
+  } catch (error) {
+    console.error('Error parsing PDF with pdfplumber:', error);
+    
+    // Fallback: return a helpful message instead of crashing
+    return {
+      text: 'PDF content could not be extracted. This may be a scanned PDF or have complex formatting. Please try converting to Word or text format.',
+      pages: [{
+        pageNumber: 1,
+        content: 'PDF parsing failed - please try a different format'
+      }]
+    };
+  }
 }
 
 async function parseWordDocument(buffer: Buffer): Promise<ParsedContent> {
