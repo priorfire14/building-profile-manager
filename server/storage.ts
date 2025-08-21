@@ -392,7 +392,29 @@ export class MemStorage { // implements IStorage {
       ...ahu,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      controlSequence: ahu.controlSequence ?? null,
+      manufacturer: ahu.manufacturer ?? null,
+      model: ahu.model ?? null,
+      location: ahu.location ?? null,
+      supplyFanHp: ahu.supplyFanHp ?? null,
+      returnFanHp: ahu.returnFanHp ?? null,
+      designCfm: ahu.designCfm ?? null,
+      actualCfm: ahu.actualCfm ?? null,
+      heatingCoilType: ahu.heatingCoilType ?? null,
+      coolingCoilType: ahu.coolingCoilType ?? null,
+      coilCapacity: ahu.coilCapacity ?? null,
+      filterType: ahu.filterType ?? null,
+      fanType: ahu.fanType ?? null,
+      fanControl: ahu.fanControl ?? null,
+      systemType: ahu.systemType ?? null,
+      economizer: ahu.economizer ?? null,
+      mixedAirDampers: ahu.mixedAirDampers ?? null,
+      temperatureSetpoint: ahu.temperatureSetpoint ?? null,
+      humiditySetpoint: ahu.humiditySetpoint ?? null,
+      areasServed: ahu.areasServed ?? null,
+      image: ahu.image ?? null,
     };
     this.ahus.set(id, newAhu);
     return newAhu;
@@ -432,7 +454,16 @@ export class MemStorage { // implements IStorage {
       ...pump,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      type: pump.type ?? null,
+      manufacturer: pump.manufacturer ?? null,
+      model: pump.model ?? null,
+      horsepower: pump.horsepower ?? null,
+      flowRate: pump.flowRate ?? null,
+      controlType: pump.controlType ?? null,
+      operatingHours: pump.operatingHours ?? null,
+      image: pump.image ?? null,
     };
     this.pumps.set(id, newPump);
     return newPump;
@@ -472,7 +503,14 @@ export class MemStorage { // implements IStorage {
       ...coolingSystem,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      type: coolingSystem.type ?? null,
+      capacity: coolingSystem.capacity ?? null,
+      efficiencyRating: coolingSystem.efficiencyRating ?? null,
+      operatingHours: coolingSystem.operatingHours ?? null,
+      fanControl: coolingSystem.fanControl ?? null,
+      image: coolingSystem.image ?? null,
     };
     this.coolingSystems.set(id, newCoolingSystem);
     return newCoolingSystem;
@@ -512,7 +550,13 @@ export class MemStorage { // implements IStorage {
       ...heatingSystem,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      capacity: heatingSystem.capacity ?? null,
+      fuelType: heatingSystem.fuelType ?? null,
+      efficiency: heatingSystem.efficiency ?? null,
+      controlType: heatingSystem.controlType ?? null,
+      image: heatingSystem.image ?? null,
     };
     this.heatingSystems.set(id, newHeatingSystem);
     return newHeatingSystem;
@@ -552,7 +596,14 @@ export class MemStorage { // implements IStorage {
       ...zoneControl,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      maxCfm: zoneControl.maxCfm ?? null,
+      minCfm: zoneControl.minCfm ?? null,
+      reheatCoil: zoneControl.reheatCoil ?? null,
+      coilType: zoneControl.coilType ?? null,
+      controlType: zoneControl.controlType ?? null,
+      occupancySensor: zoneControl.occupancySensor ?? null,
     };
     this.zoneControls.set(id, newZoneControl);
     return newZoneControl;
@@ -588,7 +639,15 @@ export class MemStorage { // implements IStorage {
       ...energyUsage,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      meteringPoints: energyUsage.meteringPoints ?? null,
+      monthlyKwh: energyUsage.monthlyKwh ?? null,
+      monthlyMmbtu: energyUsage.monthlyMmbtu ?? null,
+      energyBaseline: energyUsage.energyBaseline ?? null,
+      temperatureDataPoints: energyUsage.temperatureDataPoints ?? null,
+      humidityDataPoints: energyUsage.humidityDataPoints ?? null,
+      pressureDataPoints: energyUsage.pressureDataPoints ?? null,
     };
     this.energyUsages.set(id, newEnergyUsage);
     return newEnergyUsage;
@@ -620,7 +679,12 @@ export class MemStorage { // implements IStorage {
       ...maintenance,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      maintenanceSchedule: maintenance.maintenanceSchedule ?? null,
+      logs: maintenance.logs ?? null,
+      knownIssues: maintenance.knownIssues ?? null,
+      retrofits: maintenance.retrofits ?? null,
     };
     this.maintenances.set(id, newMaintenance);
     return newMaintenance;
@@ -656,7 +720,10 @@ export class MemStorage { // implements IStorage {
       ...user,
       id,
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      // Ensure undefined fields become null
+      name: user.name ?? null,
+      email: user.email ?? null,
     };
     this.users.set(id, newUser);
     return newUser;
@@ -677,6 +744,9 @@ export class MemStorage { // implements IStorage {
       ...document,
       createdAt: new Date(),
       updatedAt: new Date(),
+      // Ensure undefined fields become null
+      description: document.description ?? null,
+      uploadedAt: document.uploadedAt ?? null,
     };
     this.documents.set(newDocument.id, newDocument);
     return newDocument;
