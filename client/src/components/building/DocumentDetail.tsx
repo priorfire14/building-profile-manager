@@ -126,21 +126,21 @@ const DocumentDetail = ({ buildingId }: DocumentDetailProps) => {
 
   return (
     <Card className="w-full">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle className="text-xl font-semibold text-neutral-900">
-            Document Attachments
-          </CardTitle>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-xl font-semibold text-neutral-900">
+          Document Attachments
+        </CardTitle>
+        <div className="flex items-center justify-between mt-2">
           <CardDescription>{documents?.length || 0} documents uploaded</CardDescription>
+          <Button 
+            size="sm"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+            onClick={() => setIsUploadDialogOpen(true)}
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            Upload Document
+          </Button>
         </div>
-        <Button 
-          size="sm"
-          className="bg-primary-500 hover:bg-primary-600"
-          onClick={() => setIsUploadDialogOpen(true)}
-        >
-          <Plus className="h-4 w-4 mr-1" />
-          Upload Document
-        </Button>
       </CardHeader>
       <CardContent className="p-6">
         {isLoading ? (
@@ -191,6 +191,18 @@ const DocumentDetail = ({ buildingId }: DocumentDetailProps) => {
                 </div>
               </div>
             ))}
+            
+            {/* Add another document button */}
+            <div className="mt-6 pt-4 border-t border-gray-200">
+              <Button 
+                variant="outline"
+                onClick={() => setIsUploadDialogOpen(true)}
+                className="w-full"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Upload Another Document
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="text-center py-12">
