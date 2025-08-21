@@ -29,7 +29,7 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [parsedEquipment, setParsedEquipment] = useState<ParsedEquipment | null>(null);
   const [parsing, setParsing] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -42,71 +42,97 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
   });
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    if (!selectedFile) return;
+    const selectedFiles = Array.from(event.target.files || []);
+    if (selectedFiles.length === 0) return;
 
-    const fileName = selectedFile.name.toLowerCase();
-    const isPDF = fileName.endsWith('.pdf');
-    const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
-    
-    if (!isPDF && !isExcel) {
+    // Validate file types
+    const invalidFiles = selectedFiles.filter(file => {
+      const fileName = file.name.toLowerCase();
+      return !fileName.endsWith('.pdf') && !fileName.endsWith('.xlsx') && !fileName.endsWith('.xls') && !fileName.endsWith('.csv');
+    });
+
+    if (invalidFiles.length > 0) {
       toast({
-        title: "Invalid file type",
-        description: "Please select a PDF or Excel file (.pdf, .xlsx, .xls).",
+        title: "Invalid file type(s)",
+        description: `Please select only PDF, Excel (.xlsx, .xls) or CSV files. Invalid: ${invalidFiles.map(f => f.name).join(', ')}`,
         variant: "destructive"
       });
       return;
     }
 
-    setFile(selectedFile);
+    setFiles(selectedFiles);
     setParsedEquipment(null);
     setSelectedEquipment({ ahus: [], pumps: [], coolingSystems: [], heatingSystems: [] });
   };
 
-  const parseFile = async () => {
-    if (!file) return;
+  const removeFile = (index: number) => {
+    setFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const parseFiles = async () => {
+    if (files.length === 0) return;
 
     setParsing(true);
     try {
-      const formData = new FormData();
-      const fileName = file.name.toLowerCase();
-      const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
-      
-      formData.append('file', file);
+      let allEquipment: ParsedEquipment = {
+        ahus: [],
+        pumps: [],
+        coolingSystems: [],
+        heatingSystems: [],
+        errors: []
+      };
 
-      const endpoint = isExcel ? '/api/equipment/parse-excel' : '/api/equipment/parse-pdf';
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        body: formData
-      });
+      // Process each file individually
+      for (const file of files) {
+        const formData = new FormData();
+        const fileName = file.name.toLowerCase();
+        const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv');
+        
+        formData.append('file', file);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
-        throw new Error(errorData.message || `Failed to parse ${isExcel ? 'Excel' : 'PDF'}`);
+        const endpoint = isExcel ? '/api/equipment/parse-excel' : '/api/equipment/parse-pdf';
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          body: formData
+        });
+
+        const result: ParsedEquipment = await response.json();
+        
+        // Combine results from all files
+        allEquipment.ahus.push(...result.ahus);
+        allEquipment.pumps.push(...result.pumps);
+        allEquipment.coolingSystems.push(...result.coolingSystems);
+        allEquipment.heatingSystems.push(...result.heatingSystems);
+        allEquipment.errors.push(...result.errors.map(err => `${file.name}: ${err}`));
       }
 
-      const equipment = await response.json();
-      setParsedEquipment(equipment);
+      setParsedEquipment(allEquipment);
 
       // Auto-select all equipment
       setSelectedEquipment({
-        ahus: equipment.ahus.map((_: any, index: number) => index),
-        pumps: equipment.pumps.map((_: any, index: number) => index),
-        coolingSystems: equipment.coolingSystems.map((_: any, index: number) => index),
-        heatingSystems: equipment.heatingSystems.map((_: any, index: number) => index)
+        ahus: allEquipment.ahus.map((_: any, index: number) => index),
+        pumps: allEquipment.pumps.map((_: any, index: number) => index),
+        coolingSystems: allEquipment.coolingSystems.map((_: any, index: number) => index),
+        heatingSystems: allEquipment.heatingSystems.map((_: any, index: number) => index)
       });
 
-      const totalEquipment = equipment.ahus.length + equipment.pumps.length + equipment.coolingSystems.length + equipment.heatingSystems.length;
-      toast({
-        title: isExcel ? "Excel parsed successfully" : "PDF parsed successfully",
-        description: `Found ${totalEquipment} pieces of equipment`
-      });
+      if (allEquipment.errors.length > 0) {
+        toast({
+          title: "Parsing completed with warnings",
+          description: `Found ${allEquipment.ahus.length + allEquipment.pumps.length + allEquipment.coolingSystems.length + allEquipment.heatingSystems.length} equipment items from ${files.length} files, but encountered ${allEquipment.errors.length} errors.`,
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Files parsed successfully",
+          description: `Found ${allEquipment.ahus.length + allEquipment.pumps.length + allEquipment.coolingSystems.length + allEquipment.heatingSystems.length} equipment items from ${files.length} files.`,
+        });
+      }
     } catch (error) {
-      const fileName = file.name.toLowerCase();
-      const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+      console.error('Error parsing files:', error);
       toast({
-        title: isExcel ? "Error parsing Excel" : "Error parsing PDF", 
-        description: (error as Error).message,
+        title: "Error parsing files",
+        description: "There was an error parsing the files. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -307,27 +333,42 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
         {/* File Upload */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="equipment-file">Upload Equipment File (PDF or Excel)</Label>
+            <Label htmlFor="equipment-file">Upload Equipment Files (PDF, Excel, or CSV)</Label>
             <Input
               id="equipment-file"
               type="file"
-              accept=".pdf,.xlsx,.xls"
+              accept=".pdf,.xlsx,.xls,.csv"
               onChange={handleFileChange}
+              multiple
               className="cursor-pointer"
             />
             <p className="text-sm text-muted-foreground">
-              Upload a PDF or Excel file containing equipment information. The system will automatically detect and extract HVAC equipment details.
+              Upload multiple PDF, Excel, or CSV files containing equipment information. The system will combine all data and automatically detect HVAC equipment details.
             </p>
           </div>
 
-          {file && (
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <div className="font-medium">{file.name}</div>
-                <div className="text-sm text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</div>
+          {files.length > 0 && (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                {files.map((file, index) => (
+                  <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                    <div className="flex-1">
+                      <div className="font-medium">{file.name}</div>
+                      <div className="text-sm text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => removeFile(index)}
+                      disabled={parsing}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
               </div>
-              <Button onClick={parseFile} disabled={parsing}>
-                {parsing ? "Parsing..." : "Parse Equipment"}
+              <Button onClick={parseFiles} disabled={parsing} className="w-full">
+                {parsing ? "Parsing Files..." : `Parse ${files.length} File${files.length > 1 ? 's' : ''}`}
               </Button>
             </div>
           )}
