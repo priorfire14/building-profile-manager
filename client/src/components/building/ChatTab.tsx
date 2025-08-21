@@ -170,15 +170,13 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
             </CardTitle>
             <CardDescription className="flex items-center gap-2 mt-1">
               <Lock className="h-3 w-3" />
-              Context limited to {buildingName}
+              Context limited to {buildingName} data
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
-            {chatStats && (
-              <Badge variant="outline" className="text-xs">
-                {(chatStats as any).chunkCount || 0} chunks • {(chatStats as any).documentCount || 0} docs
-              </Badge>
-            )}
+            <Badge variant="outline" className="text-xs">
+              <span>{chatStats ? String((chatStats as any).chunkCount || 0) : '0'} chunks • {chatStats ? String((chatStats as any).documentCount || 0) : '0'} docs</span>
+            </Badge>
             <Button
               variant="outline"
               size="sm"
@@ -203,8 +201,8 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
                   Welcome to {buildingName} Assistant
                 </h3>
                 <p className="text-sm text-neutral-500 max-w-md mx-auto">
-                  Ask questions about this building's systems, equipment, maintenance records, or any uploaded documents. 
-                  I'll provide answers based only on this building's data.
+                  Ask questions about this building's HVAC systems, equipment specifications, energy usage, maintenance records, or any uploaded documents. 
+                  I can analyze data from all tabs including Air Handling Units, Pumps, Cooling/Heating Systems, Zone Controls, and more.
                 </p>
                 {(!chatStats || (chatStats as any).documentCount === 0) && (
                   <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">

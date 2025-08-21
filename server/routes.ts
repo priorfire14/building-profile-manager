@@ -23,6 +23,7 @@ import {
   insertDocumentAttachmentSchema
 } from "@shared/schema";
 import { generateEmbedding, chatWithGrok, extractCitations } from "./llm/grok";
+import { getBuildingContextData, formatBuildingContextForAI } from "./llm/buildingContext";
 import { parseFile, getMimeTypeFromExtension, getFileExtension } from "./rag/parsers";
 import { chunkDocument } from "./rag/chunker";
 import { clearNamespace, upsertEmbedding, queryByKeywords, getNamespaceStats } from "./db/vector";
@@ -1188,7 +1189,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
-  // Chat with building-specific RAG
+  // Enhanced chat with building-specific data + documents
   app.post("/api/buildings/:buildingId/chat", async (req: Request, res: Response) => {
     try {
       const buildingId = parseInt(req.params.buildingId);
@@ -1203,34 +1204,29 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         return res.status(400).json({ message: "Message is required" });
       }
 
-      // Get building info
-      const building = await storage.getBuilding(buildingId);
-      if (!building) {
+      // Get comprehensive building context data
+      const buildingContext = await getBuildingContextData(buildingId);
+      if (!buildingContext) {
         return res.status(404).json({ message: "Building not found" });
       }
 
       const namespace = `building:${buildingId}`;
       
-      // Extract keywords from the user message for retrieval
+      // Extract keywords from the user message for document retrieval
       const keywords = message.toLowerCase().split(/\s+/).filter(word => 
         word.length > 3 && !['what', 'when', 'where', 'how', 'why', 'this', 'that', 'with', 'from'].includes(word)
       );
       
-      // Retrieve relevant chunks
-      const relevantChunks = queryByKeywords(namespace, keywords, 8);
+      // Retrieve relevant document chunks if available
+      const relevantChunks = queryByKeywords(namespace, keywords, 5);
       
-      if (relevantChunks.length === 0) {
-        return res.json({
-          answer: "I don't have any documents or information available for this building yet. Please upload some documents first and use the 'Reindex Docs' button to make them searchable.",
-          citations: [],
-          hasContext: false
-        });
-      }
-      
-      // Prepare context for the LLM
-      const context = relevantChunks.map(chunk => 
-        `[${chunk.filename} - ${chunk.pageRange}]\n${chunk.content}`
+      // Prepare comprehensive context - building data + documents
+      const buildingDataContext = formatBuildingContextForAI(buildingContext);
+      const documentContext = relevantChunks.map(chunk => 
+        `[Document: ${chunk.filename} - ${chunk.pageRange}]\n${chunk.content}`
       );
+      
+      const allContext = [buildingDataContext, ...documentContext];
       
       // Build conversation messages
       const messages = [
@@ -1244,17 +1240,18 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         }
       ];
       
-      // Generate response using Grok
-      const answer = await chatWithGrok(messages, building.name, context);
+      // Generate response using Grok with comprehensive context
+      const answer = await chatWithGrok(messages, buildingContext.building.name, allContext);
       
-      // Extract citations
+      // Extract citations from documents if relevant
       const citations = await extractCitations(answer, relevantChunks);
       
       res.json({
         answer,
         citations,
         hasContext: true,
-        chunksFound: relevantChunks.length
+        chunksFound: relevantChunks.length,
+        dataSource: relevantChunks.length > 0 ? 'building_data_and_documents' : 'building_data_only'
       });
       
     } catch (error) {

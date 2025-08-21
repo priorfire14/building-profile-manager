@@ -60,19 +60,26 @@ export async function chatWithGrok(
   buildingName: string,
   context: string[]
 ): Promise<string> {
-  const systemPrompt = `You are an AI assistant for ${buildingName}. You have access to building-specific documentation, equipment specifications, and maintenance records.
+  const systemPrompt = `You are an AI assistant specializing in building management and HVAC systems for ${buildingName}. You have access to comprehensive building data including:
+- Building specifications and characteristics
+- HVAC equipment details (AHUs, pumps, cooling/heating systems, zone controls)
+- Energy usage and operational data  
+- Maintenance records and schedules
+- Uploaded documents and reports
 
-IMPORTANT INSTRUCTIONS:
-- Only answer questions using information from this building's documents and data
-- If information is not available in the provided context, clearly state "I don't have that information in this building's documents"
-- Provide specific citations when referencing document content
-- Focus on HVAC systems, building operations, equipment specifications, and maintenance procedures
+INSTRUCTIONS:
+- Answer questions using the provided building data and documentation
+- Be specific and detailed when describing equipment or systems
+- Include relevant technical specifications when available
+- If certain information is not available, clearly state what is missing
+- Focus on actionable insights for building management and energy efficiency
+- When discussing equipment, reference specific units by their IDs when available
 
-BUILDING CONTEXT:
+AVAILABLE DATA FOR ${buildingName}:
 ${context.join('\n\n')}`;
 
   const response = await grok.chat.completions.create({
-    model: "grok-4",
+    model: "grok-2-1212",
     messages: [
       { role: "system", content: systemPrompt },
       ...messages
