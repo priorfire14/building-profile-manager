@@ -1631,6 +1631,72 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
+  // Bulk delete all equipment for a building
+  app.delete("/api/buildings/:id/equipment/all", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.id);
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      // Get all equipment for this building
+      const [ahus, pumps, coolingSystems, heatingSystems, zoneControls] = await Promise.all([
+        storage.getAhusByBuildingId(buildingId),
+        storage.getPumpsByBuildingId(buildingId),
+        storage.getCoolingSystemsByBuildingId(buildingId),
+        storage.getHeatingSystemsByBuildingId(buildingId),
+        storage.getZoneControlsByBuildingId(buildingId)
+      ]);
+
+      // Delete all equipment
+      const deletePromises = [];
+      
+      // Delete AHUs
+      for (const ahu of ahus) {
+        deletePromises.push(storage.deleteAhu(ahu.id));
+      }
+      
+      // Delete Pumps
+      for (const pump of pumps) {
+        deletePromises.push(storage.deletePump(pump.id));
+      }
+      
+      // Delete Cooling Systems
+      for (const system of coolingSystems) {
+        deletePromises.push(storage.deleteCoolingSystem(system.id));
+      }
+      
+      // Delete Heating Systems
+      for (const system of heatingSystems) {
+        deletePromises.push(storage.deleteHeatingSystem(system.id));
+      }
+      
+      // Delete Zone Controls
+      for (const zone of zoneControls) {
+        deletePromises.push(storage.deleteZoneControl(zone.id));
+      }
+
+      await Promise.all(deletePromises);
+
+      const totalDeleted = ahus.length + pumps.length + coolingSystems.length + heatingSystems.length + zoneControls.length;
+      
+      res.json({ 
+        message: `Successfully deleted all equipment from building`,
+        deleted: {
+          ahus: ahus.length,
+          pumps: pumps.length,
+          coolingSystems: coolingSystems.length,
+          heatingSystems: heatingSystems.length,
+          zoneControls: zoneControls.length,
+          total: totalDeleted
+        }
+      });
+    } catch (error) {
+      console.error("Error deleting all building equipment:", error);
+      res.status(500).json({ message: "Failed to delete building equipment" });
+    }
+  });
+
   // Delete equipment endpoints
   app.delete("/api/ahus/:id", async (req: Request, res: Response) => {
     try {
