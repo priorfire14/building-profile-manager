@@ -175,7 +175,7 @@ export const documentAttachments = pgTable("document_attachments", {
   fileType: text("file_type").notNull(),
   fileSize: integer("file_size").notNull(),
   filePath: text("file_path").notNull(),
-  category: text("category").notNull(), // 'control_drawings', 'specifications', 'manuals', 'photos', 'other'
+  category: text("category").notNull(), // 'control_drawings', 'specifications', 'manuals', 'photos', 'bms_screenshots', 'other'
   description: text("description"),
   uploadedAt: timestamp("uploaded_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -273,3 +273,29 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type DocumentAttachment = typeof documentAttachments.$inferSelect;
 export type InsertDocumentAttachment = z.infer<typeof insertDocumentAttachmentSchema>;
+
+// BMS Analysis schema for AI analysis results
+export const bmsAnalysis = pgTable("bms_analysis", {
+  id: serial("id").primaryKey(),
+  buildingId: integer("building_id").notNull(),
+  documentId: integer("document_id").notNull(), // Reference to the uploaded screenshot
+  equipmentMatches: json("equipment_matches"), // Array of matched equipment with confidence scores
+  detectedIssues: json("detected_issues"), // Array of issues found by AI
+  operationalData: json("operational_data"), // Temperatures, pressures, valve positions etc
+  alarmData: json("alarm_data"), // Active alarms detected
+  analysisText: text("analysis_text"), // Full AI analysis text
+  confidence: integer("confidence"), // Overall confidence score 0-100
+  reviewStatus: text("review_status").default("pending"), // 'pending', 'approved', 'rejected'
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBmsAnalysisSchema = createInsertSchema(bmsAnalysis).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type BmsAnalysis = typeof bmsAnalysis.$inferSelect;
+export type InsertBmsAnalysis = z.infer<typeof insertBmsAnalysisSchema>;

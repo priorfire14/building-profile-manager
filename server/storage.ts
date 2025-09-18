@@ -9,8 +9,9 @@ import {
   Maintenance, InsertMaintenance,
   User, InsertUser,
   DocumentAttachment, InsertDocumentAttachment,
+  BmsAnalysis, InsertBmsAnalysis,
   buildings, airHandlingUnits, pumps, coolingSystems, 
-  heatingSystems, zoneControls, energyUsage, maintenance, users, documentAttachments
+  heatingSystems, zoneControls, energyUsage, maintenance, users, documentAttachments, bmsAnalysis
 } from '@shared/schema';
 import { db } from "./db";
 import { eq } from "drizzle-orm";
@@ -79,6 +80,13 @@ export interface IStorage {
   createDocument(document: InsertDocumentAttachment): Promise<DocumentAttachment>;
   updateDocument(id: number, document: Partial<DocumentAttachment>): Promise<DocumentAttachment | undefined>;
   deleteDocument(id: number): Promise<boolean>;
+  
+  // BMS analysis operations
+  getBmsAnalysesByBuildingId(buildingId: number): Promise<BmsAnalysis[]>;
+  getBmsAnalysis(id: number): Promise<BmsAnalysis | undefined>;
+  createBmsAnalysis(analysis: InsertBmsAnalysis): Promise<BmsAnalysis>;
+  updateBmsAnalysis(id: number, analysis: Partial<BmsAnalysis>): Promise<BmsAnalysis | undefined>;
+  deleteBmsAnalysis(id: number): Promise<boolean>;
 }
 
 // MemStorage is deprecated - DatabaseStorage is the active implementation
@@ -551,11 +559,26 @@ export class MemStorage { // implements IStorage {
       id,
       createdAt: timestamp,
       updatedAt: timestamp,
-      // Ensure undefined fields become null
+      // Ensure undefined fields become null for all heating system fields
+      equipmentType: heatingSystem.equipmentType ?? null,
+      manufacturer: heatingSystem.manufacturer ?? null,
+      model: heatingSystem.model ?? null,
       capacity: heatingSystem.capacity ?? null,
+      capacityUnit: heatingSystem.capacityUnit ?? null,
+      locationDetail: heatingSystem.locationDetail ?? null,
+      attributes: heatingSystem.attributes ?? null,
       fuelType: heatingSystem.fuelType ?? null,
       efficiency: heatingSystem.efficiency ?? null,
       controlType: heatingSystem.controlType ?? null,
+      systemType: heatingSystem.systemType ?? null,
+      flowRate: heatingSystem.flowRate ?? null,
+      operatingTemp: heatingSystem.operatingTemp ?? null,
+      pressureRating: heatingSystem.pressureRating ?? null,
+      installationYear: heatingSystem.installationYear ?? null,
+      condition: heatingSystem.condition ?? null,
+      maintenanceNotes: heatingSystem.maintenanceNotes ?? null,
+      serialNumber: heatingSystem.serialNumber ?? null,
+      serviceLife: heatingSystem.serviceLife ?? null,
       image: heatingSystem.image ?? null,
     };
     this.heatingSystems.set(id, newHeatingSystem);
@@ -1015,6 +1038,34 @@ export class DatabaseStorage implements IStorage {
 
   async deleteDocument(id: number): Promise<boolean> {
     const result = await db.delete(documentAttachments).where(eq(documentAttachments.id, id));
+    return result.rowCount > 0;
+  }
+
+  // BMS analysis operations
+  async getBmsAnalysesByBuildingId(buildingId: number): Promise<BmsAnalysis[]> {
+    return db.select().from(bmsAnalysis).where(eq(bmsAnalysis.buildingId, buildingId));
+  }
+
+  async getBmsAnalysis(id: number): Promise<BmsAnalysis | undefined> {
+    const results = await db.select().from(bmsAnalysis).where(eq(bmsAnalysis.id, id));
+    return results[0];
+  }
+
+  async createBmsAnalysis(analysisData: InsertBmsAnalysis): Promise<BmsAnalysis> {
+    const [newAnalysis] = await db.insert(bmsAnalysis).values(analysisData).returning();
+    return newAnalysis;
+  }
+
+  async updateBmsAnalysis(id: number, analysisData: Partial<BmsAnalysis>): Promise<BmsAnalysis | undefined> {
+    const results = await db.update(bmsAnalysis)
+      .set({ ...analysisData, updatedAt: new Date() })
+      .where(eq(bmsAnalysis.id, id))
+      .returning();
+    return results[0];
+  }
+
+  async deleteBmsAnalysis(id: number): Promise<boolean> {
+    const result = await db.delete(bmsAnalysis).where(eq(bmsAnalysis.id, id));
     return result.rowCount > 0;
   }
 }
