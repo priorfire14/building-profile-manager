@@ -8,7 +8,8 @@ import {
   Printer,
   Building,
   Info,
-  Upload
+  Upload,
+  Brain
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,7 @@ import MaintenanceDetail from "@/components/building/MaintenanceDetail";
 import DocumentDetail from "@/components/building/DocumentDetail";
 import ChatTab from "@/components/building/ChatTab";
 import EquipmentImport from "@/components/equipment/EquipmentPDFImport";
+import BMSAnalysisDetail from "@/components/building/BMSAnalysisDetail";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const BuildingDetail = () => {
@@ -265,6 +267,10 @@ const BuildingDetail = () => {
           <TabsTrigger value="chat" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
             Chat
           </TabsTrigger>
+          <TabsTrigger value="bms-analysis" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+            <Brain className="h-4 w-4 mr-2" />
+            BMS Analysis
+          </TabsTrigger>
         </TabsList>
         
         <TabsContent value="about" className="mt-0">
@@ -368,6 +374,10 @@ const BuildingDetail = () => {
 
         <TabsContent value="chat">
           <ChatTab buildingId={buildingId} buildingName={building.name} />
+        </TabsContent>
+
+        <TabsContent value="bms-analysis" className="mt-0">
+          <BMSAnalysisDetail buildingId={buildingId} />
         </TabsContent>
       </Tabs>
     </div>
