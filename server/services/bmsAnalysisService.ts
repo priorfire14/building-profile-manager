@@ -315,7 +315,9 @@ Respond with valid JSON in this exact format:
   createBmsAnalysisRecord(
     buildingId: number,
     documentId: number,
-    analysisResult: BMSAnalysisResult
+    analysisResult: BMSAnalysisResult,
+    assignedEquipmentId?: number,
+    assignedEquipmentType?: string
   ): InsertBmsAnalysis {
     return {
       buildingId,
@@ -326,6 +328,8 @@ Respond with valid JSON in this exact format:
       alarmData: analysisResult.alarmData,
       analysisText: analysisResult.analysisText,
       confidence: analysisResult.confidence,
+      assignedEquipmentId: assignedEquipmentId || null,
+      assignedEquipmentType: assignedEquipmentType || null,
       reviewStatus: "pending"
     };
   }

@@ -1082,7 +1082,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No screenshot uploaded" });
       }
 
-      const { description } = req.body;
+      const { description, assignedEquipmentId, assignedEquipmentType } = req.body;
 
       // First, save the uploaded screenshot as a document
       const documentData = {
@@ -1127,7 +1127,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bmsAnalysisData = bmsAnalysisService.createBmsAnalysisRecord(
         buildingId,
         newDocument.id,
-        analysisResult
+        analysisResult,
+        assignedEquipmentId ? parseInt(assignedEquipmentId) : undefined,
+        assignedEquipmentType || undefined
       );
 
       const newAnalysis = await storage.createBmsAnalysis(bmsAnalysisData);
