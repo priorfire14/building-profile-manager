@@ -7,6 +7,9 @@ import { DatabaseStorage } from "./storage";
 
 // Initialize storage instance
 const storage = new DatabaseStorage();
+
+// Initialize equipment integration service
+const equipmentIntegrationService = new EquipmentIntegrationService(storage);
 import { PDFEquipmentParser } from "./pdfParser";
 import ExcelJS from 'exceljs';
 import { z } from "zod";
@@ -30,6 +33,7 @@ import { parseFile, getMimeTypeFromExtension, getFileExtension } from "./rag/par
 import { chunkDocument } from "./rag/chunker";
 import { clearNamespace, upsertEmbedding, queryByKeywords, getNamespaceStats } from "./db/vector";
 import { bmsAnalysisService } from "./services/bmsAnalysisService";
+import EquipmentIntegrationService from "./services/equipmentIntegrationService";
 
 // Helper function to validate request body
 function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
@@ -1128,6 +1132,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const newAnalysis = await storage.createBmsAnalysis(bmsAnalysisData);
 
+      // Integrate analysis findings with equipment records
+      try {
+        await equipmentIntegrationService.integrateAnalysisFindings(newAnalysis);
+      } catch (integrationError) {
+        console.error("Error integrating analysis findings with equipment:", integrationError);
+        // Don't fail the main request if integration fails
+      }
+
       // Return the complete result including document and analysis
       res.status(201).json({
         document: newDocument,
@@ -1201,6 +1213,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting BMS analysis:", error);
       res.status(500).json({ message: "Failed to delete BMS analysis" });
+    }
+  });
+
+  // Get equipment insights for a building
+  app.get("/api/buildings/:buildingId/equipment-insights", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const insights = await equipmentIntegrationService.getEquipmentInsights(buildingId);
+      res.json(insights);
+    } catch (error) {
+      console.error("Error fetching equipment insights:", error);
+      res.status(500).json({ message: "Failed to fetch equipment insights" });
     }
   });
 
