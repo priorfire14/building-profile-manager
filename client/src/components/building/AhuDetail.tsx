@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { AirHandlingUnit, BmsAnalysis } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import AhuForm from "@/components/forms/AhuForm";
@@ -184,6 +185,8 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+      // Invalidate BMS analyses as new equipment might affect analysis queries
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/bms-analyses`] });
       setIsAddDialogOpen(false);
     }
   });
@@ -194,6 +197,9 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+      // Invalidate equipment-specific BMS analyses when equipment is deleted
+      queryClient.invalidateQueries({ queryKey: ['/api/equipment'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/bms-analyses`] });
     }
   });
 

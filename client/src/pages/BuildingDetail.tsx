@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { 
@@ -32,11 +32,60 @@ import BMSAnalysisDetail from "@/components/building/BMSAnalysisDetail";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const BuildingDetail = () => {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const [, params] = useRoute("/buildings/:id");
-  const [activeTab, setActiveTab] = useState("about");
   
   const buildingId = params?.id ? parseInt(params.id) : 0;
+  
+  // Parse URL parameters for tab state
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const urlTab = urlParams.get('tab');
+  
+  // Initialize active tab from URL or default to "about"
+  const [activeTab, setActiveTab] = useState(urlTab || "about");
+  
+  // Update URL when tab changes
+  const updateTabURL = (tab: string) => {
+    const basePath = location.split('?')[0];
+    const params = new URLSearchParams(location.split('?')[1] || '');
+    
+    if (tab && tab !== "about") {
+      params.set('tab', tab);
+    } else {
+      params.delete('tab');
+    }
+    
+    const newUrl = params.toString() ? `${basePath}?${params.toString()}` : basePath;
+    setLocation(newUrl);
+  };
+  
+  // Enhanced tab change handler with URL update
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    updateTabURL(tab);
+  };
+  
+  // Listen for tab navigation events from BMS analysis component
+  useEffect(() => {
+    const handleCustomTabChange = (event: CustomEvent) => {
+      if (event.detail && event.detail.tab) {
+        handleTabChange(event.detail.tab);
+      }
+    };
+
+    window.addEventListener('changeTab', handleCustomTabChange as EventListener);
+    
+    return () => {
+      window.removeEventListener('changeTab', handleCustomTabChange as EventListener);
+    };
+  }, []);
+  
+  // Effect to handle URL parameter changes
+  useEffect(() => {
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab]);
   
   const { data: building, isLoading, error } = useQuery<BuildingType>({
     queryKey: [`/api/buildings/${buildingId}`],
@@ -235,7 +284,7 @@ const BuildingDetail = () => {
       </Card>
 
       {/* Equipment Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="mb-8">
         <TabsList className="mb-4 border-b border-neutral-200 w-full h-auto grid grid-cols-6 grid-rows-2 gap-0">
           {/* First Row */}
           <TabsTrigger value="about" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
