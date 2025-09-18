@@ -2,6 +2,7 @@ import type { AirHandlingUnit, Pump, CoolingSystem, HeatingSystem } from '@share
 import { spawn } from 'child_process';
 import { writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
+import { AIEquipmentClassifier } from './services/aiEquipmentClassifier';
 
 interface ParsedEquipment {
   ahus: Partial<AirHandlingUnit>[];
@@ -12,6 +13,12 @@ interface ParsedEquipment {
 }
 
 export class PDFEquipmentParser {
+  private aiClassifier: AIEquipmentClassifier;
+  
+  constructor() {
+    this.aiClassifier = new AIEquipmentClassifier();
+  }
+  
   // Test method to verify parsing logic with sample text
   testParseEquipment(sampleText: string): ParsedEquipment {
     return this.extractEquipment(sampleText);
@@ -32,7 +39,7 @@ export class PDFEquipmentParser {
       if (line.trim()) console.log(`${idx}: "${line}"`);
     });
       
-      const equipment = this.extractEquipment(text);
+      const equipment = await this.extractEquipmentWithAI(text);
       console.log(`Found equipment: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
       
       return equipment;
@@ -317,12 +324,12 @@ except Exception as e:
     return {
       id: equipmentId?.trim() || `EQ-${Date.now()}`,
       year: year,
-      location: location?.trim() || 'Unknown',
-      description: description?.trim() || cleanLine,
+      location: typeof location === 'string' ? location.trim() : 'Unknown',
+      description: typeof description === 'string' ? description.trim() : cleanLine,
       capacity: size,
       capacityUnit: capacityUnit,
-      manufacturer: manufacturer?.trim() || null,
-      condition: condition?.trim(),
+      manufacturer: typeof manufacturer === 'string' ? manufacturer.trim() : null,
+      condition: typeof condition === 'string' ? condition.trim() : 'Unknown',
       line: cleanLine
     };
   }
@@ -457,5 +464,155 @@ except Exception as e:
     }
 
     return null;
+  }
+
+  /**
+   * AI-powered equipment extraction method
+   */
+  private async extractEquipmentWithAI(text: string): Promise<ParsedEquipment> {
+    const lines = text.split('\n').filter(line => line.trim());
+    
+    console.log(`Analyzing ${lines.length} lines from PDF with AI classification`);
+    
+    const result: ParsedEquipment = {
+      ahus: [],
+      pumps: [],
+      coolingSystems: [],
+      heatingSystems: [],
+      errors: []
+    };
+
+    try {
+      // First, extract potential equipment lines using existing logic
+      const potentialEquipmentItems: string[] = [];
+      const equipmentInfos: any[] = [];
+      
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        
+        try {
+          // Extract equipment info from each line using existing logic
+          const equipmentInfo = this.parseEquipmentLine(line);
+          if (equipmentInfo) {
+            potentialEquipmentItems.push(equipmentInfo.description);
+            equipmentInfos.push({ ...equipmentInfo, lineIndex: i });
+          }
+        } catch (error) {
+          // Continue processing other lines if one fails
+          result.errors.push(`Line ${i + 1}: ${error instanceof Error ? error.message : 'Parse error'}`);
+        }
+      }
+      
+      console.log(`Found ${potentialEquipmentItems.length} potential equipment items for AI classification`);
+      
+      if (potentialEquipmentItems.length === 0) {
+        console.log('No equipment found in PDF');
+        return result;
+      }
+      
+      // Use AI to classify equipment in bulk (more efficient than individual calls)
+      const classifications = await this.aiClassifier.classifyBulkEquipment(potentialEquipmentItems);
+      
+      // Process each classification result
+      for (let i = 0; i < classifications.length; i++) {
+        const classification = classifications[i];
+        const equipmentInfo = equipmentInfos[i];
+        
+        if (!equipmentInfo) continue;
+        
+        console.log(`AI classified equipment as ${classification.type} (confidence: ${classification.confidence}): ${equipmentInfo.description.substring(0, 50)}...`);
+        
+        // Apply AI suggestions to equipment info
+        const enhancedInfo = this.applyAISuggestions(equipmentInfo, classification);
+        
+        // Add to appropriate category based on AI classification
+        switch (classification.type) {
+          case 'ahu':
+            result.ahus.push(this.createAHU(enhancedInfo));
+            break;
+          case 'pump':
+            result.pumps.push(this.createPump(enhancedInfo));
+            break;
+          case 'cooling':
+            result.coolingSystems.push(this.createCoolingSystem(enhancedInfo));
+            break;
+          case 'heating':
+            result.heatingSystems.push(this.createHeatingSystem(enhancedInfo));
+            break;
+          default:
+            // Default to AHU as per user requirements
+            console.log(`Unknown equipment type, defaulting to AHU: ${equipmentInfo.description.substring(0, 50)}...`);
+            result.ahus.push(this.createAHU(enhancedInfo));
+            break;
+        }
+      }
+      
+      console.log(`AI classification completed: ${result.ahus.length} AHUs, ${result.pumps.length} pumps, ${result.coolingSystems.length} cooling, ${result.heatingSystems.length} heating`);
+      
+    } catch (aiError) {
+      console.error('AI classification failed, falling back to rule-based classification:', aiError);
+      result.errors.push(`AI classification failed: ${aiError instanceof Error ? aiError.message : 'Unknown AI error'}`);
+      
+      // Fallback to original rule-based method
+      const fallbackResult = this.extractEquipment(text);
+      return fallbackResult;
+    }
+    
+    return result;
+  }
+
+  /**
+   * Apply AI suggestions to enhance equipment information
+   */
+  private applyAISuggestions(equipmentInfo: any, classification: any): any {
+    const enhanced = { ...equipmentInfo };
+    
+    // Apply AI-suggested fields if they're better than what we extracted
+    if (classification.suggestedFields) {
+      const suggestions = classification.suggestedFields;
+      
+      // Apply suggestions only if current values are missing or generic
+      if (suggestions.ahuId && (!enhanced.ahuId || enhanced.ahuId.includes('UNKNOWN'))) {
+        enhanced.ahuId = suggestions.ahuId;
+      }
+      
+      if (suggestions.equipmentId && (!enhanced.equipmentId || enhanced.equipmentId.includes('UNKNOWN'))) {
+        enhanced.equipmentId = suggestions.equipmentId;
+      }
+      
+      if (suggestions.location && !enhanced.location) {
+        enhanced.location = suggestions.location;
+      }
+      
+      if (suggestions.manufacturer && !enhanced.manufacturer) {
+        enhanced.manufacturer = suggestions.manufacturer;
+      }
+      
+      if (suggestions.model && !enhanced.model) {
+        enhanced.model = suggestions.model;
+      }
+      
+      if (suggestions.capacity && !enhanced.capacity) {
+        enhanced.capacity = suggestions.capacity;
+      }
+      
+      if (suggestions.capacityUnit && !enhanced.capacityUnit) {
+        enhanced.capacityUnit = suggestions.capacityUnit;
+      }
+      
+      // Enhance description with AI insights
+      if (suggestions.description && suggestions.description !== enhanced.description) {
+        enhanced.aiEnhancedDescription = suggestions.description;
+      }
+    }
+    
+    // Add classification metadata for debugging/auditing
+    enhanced.aiClassification = {
+      type: classification.type,
+      confidence: classification.confidence,
+      reasoning: classification.reasoning
+    };
+    
+    return enhanced;
   }
 }

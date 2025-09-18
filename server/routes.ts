@@ -11,6 +11,7 @@ const storage = new DatabaseStorage();
 // Initialize equipment integration service
 const equipmentIntegrationService = new EquipmentIntegrationService(storage);
 import { PDFEquipmentParser } from "./pdfParser";
+import { AIEquipmentClassifier } from "./services/aiEquipmentClassifier";
 import ExcelJS from 'exceljs';
 import { z } from "zod";
 import {
@@ -1398,6 +1399,9 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           errors: [] as string[]
         };
         
+        // Array to collect equipment for AI classification
+        const equipmentForClassification: { text: string, equipmentData: any }[] = [];
+        
         try {
           // Handle CSV files differently
           if (fileName.endsWith('.csv')) {
@@ -1439,29 +1443,17 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
                 capacityUnit: extractCapacityUnit(rowData['description'] || '')
               };
               
-              // Classify equipment based on type, description, and component description
-              const fullText = `${rowData['type'] || ''} ${rowData['description'] || ''} ${rowData['component description'] || ''}`.toLowerCase();
-              
-              if (fullText.includes('air hand') || fullText.includes('ahu') || 
-                  fullText.includes('air condition') || fullText.includes('air handler')) {
-                equipment.ahus.push(commonFields);
-              } else if (fullText.includes('pump')) {
-                equipment.pumps.push(commonFields);
-              } else if (fullText.includes('chiller') || fullText.includes('cooling')) {
-                equipment.coolingSystems.push(commonFields);
-              } else if (fullText.includes('boiler') || fullText.includes('heating')) {
-                equipment.heatingSystems.push(commonFields);
-              } else {
-                // Default classification based on keywords
-                if (fullText.includes('hvac')) {
-                  equipment.ahus.push(commonFields);
-                } else {
-                  equipment.ahus.push(commonFields); // Default to AHU
-                }
+              // Store equipment for AI classification
+              const fullText = `${rowData['type'] || ''} ${rowData['description'] || ''} ${rowData['component description'] || ''}`.trim();
+              if (fullText) {
+                equipmentForClassification.push({ 
+                  text: fullText, 
+                  equipmentData: commonFields 
+                });
               }
             }
             
-            console.log(`CSV parsing complete: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+            console.log(`CSV parsing complete - collected ${equipmentForClassification.length} items for AI classification`);
             
           } else {
             // Handle Excel files
@@ -1545,39 +1537,131 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
                 capacityUnit: extractCapacityUnit(fullText)
               };
               
-              // Enhanced classification for your equipment types
-              if (fullText.includes('air hand') || fullText.includes('ahu') || 
-                  fullText.includes('air condition') || fullText.includes('hvac unit') ||
-                  fullText.includes('fan coil') || fullText.includes('air unit') ||
-                  fullText.includes('ventilation') || fullText.includes('fan') ||
-                  fullText.includes('diffuser') || fullText.includes('grille')) {
-                equipment.ahus.push(commonFields);
-                console.log(`  -> Classified as AHU: ${componentDesc}`);
-              } else if (fullText.includes('pump') || fullText.includes('circulation') ||
-                         fullText.includes('pumping')) {
-                equipment.pumps.push(commonFields);
-                console.log(`  -> Classified as Pump: ${componentDesc}`);
-              } else if (fullText.includes('chiller') || fullText.includes('cooling') || 
-                         fullText.includes('condenser') || fullText.includes('evaporator') ||
-                         fullText.includes('refriger') || fullText.includes('cool') ||
-                         fullText.includes('coil') && fullText.includes('cool')) {
-                equipment.coolingSystems.push(commonFields);
-                console.log(`  -> Classified as Cooling: ${componentDesc}`);
-              } else if (fullText.includes('boiler') || fullText.includes('heating') || 
-                         fullText.includes('furnace') || fullText.includes('heat pump') ||
-                         fullText.includes('heater') || fullText.includes('heat') ||
-                         fullText.includes('coil') && fullText.includes('heat')) {
-                equipment.heatingSystems.push(commonFields);
-                console.log(`  -> Classified as Heating: ${componentDesc}`);
-              } else if (fullText.length > 5) {
-                // Any other equipment with substance - classify as general equipment (AHU)
-                equipment.ahus.push(commonFields);
-                console.log(`  -> Default classified as Equipment: ${componentDesc}`);
+              // Store equipment for AI classification
+              if (fullText.trim() && fullText.length > 5) {
+                equipmentForClassification.push({
+                  text: fullText,
+                  equipmentData: commonFields
+                });
+                console.log(`  -> Added to AI classification queue: ${componentDesc}`);
               }
             }
           });
           
-          console.log(`Excel parsing complete: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+          console.log(`Excel parsing complete - collected ${equipmentForClassification.length} items for AI classification`);
+          }
+          
+          // AI-powered equipment classification
+          if (equipmentForClassification.length > 0) {
+            console.log(`Starting AI classification for ${equipmentForClassification.length} equipment items`);
+            
+            try {
+              const aiClassifier = new AIEquipmentClassifier();
+              const equipmentTexts = equipmentForClassification.map(item => item.text);
+              
+              const classifications = await aiClassifier.classifyBulkEquipment(equipmentTexts);
+              
+              // Process each classification result
+              for (let i = 0; i < classifications.length && i < equipmentForClassification.length; i++) {
+                const classification = classifications[i];
+                const equipmentData = equipmentForClassification[i].equipmentData;
+                
+                console.log(`AI classified "${equipmentForClassification[i].text.substring(0, 50)}..." as ${classification.type} (confidence: ${classification.confidence})`);
+                
+                // Enhance equipment data with AI insights
+                const enhancedData = {
+                  ...equipmentData,
+                  // Add AI-enhanced fields if they improve existing data
+                  ...(classification.suggestedFields?.ahuId && (!equipmentData.ahuId || equipmentData.ahuId.includes('EQUIP-')) ? { ahuId: classification.suggestedFields.ahuId } : {}),
+                  ...(classification.suggestedFields?.manufacturer && equipmentData.manufacturer === 'Unknown' ? { manufacturer: classification.suggestedFields.manufacturer } : {}),
+                  ...(classification.suggestedFields?.model && equipmentData.model === 'Unknown' ? { model: classification.suggestedFields.model } : {}),
+                  ...(classification.suggestedFields?.location && equipmentData.location === 'Unknown' ? { location: classification.suggestedFields.location } : {}),
+                  ...(classification.suggestedFields?.capacity && !equipmentData.capacity ? { capacity: classification.suggestedFields.capacity } : {}),
+                  ...(classification.suggestedFields?.capacityUnit && !equipmentData.capacityUnit ? { capacityUnit: classification.suggestedFields.capacityUnit } : {}),
+                  
+                  // Add classification metadata for debugging
+                  aiClassification: {
+                    type: classification.type,
+                    confidence: classification.confidence,
+                    reasoning: classification.reasoning
+                  }
+                };
+                
+                // Enforce business rules: exhaust fans and AC units MUST be AHUs
+                const originalText = equipmentForClassification[i].text.toLowerCase();
+                let finalType = classification.type;
+                
+                if (originalText.includes('exhaust fan') || originalText.includes('exh fan') || 
+                    originalText.includes('ef-') || originalText.includes(' ef ') || 
+                    originalText.includes('exhaust') ||
+                    originalText.includes('ac unit') || originalText.includes('air conditioner') || 
+                    originalText.includes('split unit') || originalText.includes('package unit') ||
+                    originalText.includes('window unit') || originalText.includes('rtu') ||
+                    originalText.includes('rooftop unit')) {
+                  finalType = 'ahu';
+                  console.log(`Business rule override: "${originalText.substring(0, 50)}..." forced to AHU (was ${classification.type})`);
+                }
+                
+                // Add to appropriate category based on final classification
+                switch (finalType) {
+                  case 'ahu':
+                    equipment.ahus.push(enhancedData);
+                    break;
+                  case 'pump':
+                    equipment.pumps.push(enhancedData);
+                    break;
+                  case 'cooling':
+                    equipment.coolingSystems.push(enhancedData);
+                    break;
+                  case 'heating':
+                    equipment.heatingSystems.push(enhancedData);
+                    break;
+                  default:
+                    // Default to AHU per user requirements
+                    console.log(`Unknown classification type ${finalType}, defaulting to AHU`);
+                    equipment.ahus.push(enhancedData);
+                    break;
+                }
+              }
+              
+              console.log(`AI classification completed: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
+              
+            } catch (aiError) {
+              console.error('AI classification failed, using fallback classification:', aiError);
+              equipment.errors.push(`AI classification failed: ${aiError instanceof Error ? aiError.message : 'Unknown AI error'}`);
+              
+              // Fallback to rule-based classification with business rule enforcement
+              equipmentForClassification.forEach(item => {
+                const text = item.text.toLowerCase();
+                
+                // Enforce business rules: exhaust fans and AC units MUST be AHUs
+                if (text.includes('exhaust fan') || text.includes('exh fan') || 
+                    text.includes('ef-') || text.includes(' ef ') || 
+                    text.includes('exhaust') ||
+                    text.includes('ac unit') || text.includes('air conditioner') || 
+                    text.includes('split unit') || text.includes('package unit') ||
+                    text.includes('window unit') || text.includes('rtu') ||
+                    text.includes('rooftop unit') ||
+                    text.includes('fan') || text.includes('air') || text.includes('ahu') || 
+                    text.includes('hvac') || text.includes('ac ')) {
+                  equipment.ahus.push(item.equipmentData);
+                  console.log(`Fallback classified as AHU: ${text.substring(0, 50)}...`);
+                } else if (text.includes('pump')) {
+                  equipment.pumps.push(item.equipmentData);
+                  console.log(`Fallback classified as Pump: ${text.substring(0, 50)}...`);
+                } else if (text.includes('cool') || text.includes('chiller')) {
+                  equipment.coolingSystems.push(item.equipmentData);
+                  console.log(`Fallback classified as Cooling: ${text.substring(0, 50)}...`);
+                } else if (text.includes('heat') || text.includes('boiler')) {
+                  equipment.heatingSystems.push(item.equipmentData);
+                  console.log(`Fallback classified as Heating: ${text.substring(0, 50)}...`);
+                } else {
+                  // Default to AHU per user requirements
+                  equipment.ahus.push(item.equipmentData);
+                  console.log(`Fallback default to AHU: ${text.substring(0, 50)}...`);
+                }
+              });
+            }
           }
           
           // Clean up temporary file

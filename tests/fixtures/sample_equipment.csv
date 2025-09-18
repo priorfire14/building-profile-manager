@@ -1,0 +1,11 @@
+equipment id,type,description,manufacturer,model,location,year,condition,capacity,attributes
+AHU-001,Air Handler,Main building air handling unit - supply and return air,Carrier,50HC040,Main Floor,2018,Good,40 ton,HVAC supply air
+EF-002,Exhaust Fan,Kitchen exhaust fan - removes cooking odors,Greenheck,GI-162,Kitchen,2019,Good,2500 CFM,exhaust ventilation
+AC-003,AC Unit,Window air conditioning unit for server room,Friedrich,CP12G10B,Server Room,2020,Excellent,12000 BTU,cooling air conditioning
+PUMP-004,Pump,Chilled water circulation pump - primary loop,Grundfos,TPE 40-120,Mechanical Room,2017,Good,120 GPM,circulation water pump
+BOILER-005,Boiler,Gas-fired hot water boiler for building heating,Weil-McLain,CGa-7,Boiler Room,2015,Fair,800 MBH,heating hot water boiler
+CHILLER-006,Chiller,Air-cooled chiller for building cooling,York,YLAA0140SE,Roof,2016,Good,140 ton,cooling refrigeration
+FAN-007,Supply Fan,Variable speed supply fan for zone control,Greenheck,CUBE-180,Zone 1,2019,Good,3600 CFM,supply air fan hvac
+PUMP-008,Pump,Domestic hot water recirculation pump,Taco,008-F5,Utility Room,2018,Good,8 GPM,hot water circulation
+HEATER-009,Unit Heater,Natural gas unit heater for warehouse,Modine,PDP75AS,Warehouse,2017,Good,75 MBH,heating gas heater
+RTU-010,Rooftop Unit,Packaged rooftop HVAC unit with economizer,Lennox,LGH120H4B,Roof Section A,2020,Excellent,10 ton,rooftop hvac air conditioning
