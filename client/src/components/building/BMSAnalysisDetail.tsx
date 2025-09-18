@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -80,11 +81,71 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [description, setDescription] = useState("");
+  const [selectedEquipment, setSelectedEquipment] = useState<{
+    equipmentId: number;
+    equipmentType: 'ahu' | 'pump' | 'cooling' | 'heating' | 'zone';
+    name: string;
+  } | null>(null);
 
   // Query for existing BMS analyses
   const { data: analyses, isLoading } = useQuery<BMSAnalysis[]>({
     queryKey: [`/api/buildings/${buildingId}/bms-analyses`],
   });
+
+  // Queries for building equipment
+  const { data: ahus } = useQuery({
+    queryKey: [`/api/buildings/${buildingId}/ahus`],
+  });
+
+  const { data: pumps } = useQuery({
+    queryKey: [`/api/buildings/${buildingId}/pumps`],
+  });
+
+  const { data: coolingSystems } = useQuery({
+    queryKey: [`/api/buildings/${buildingId}/cooling-systems`],
+  });
+
+  const { data: heatingSystems } = useQuery({
+    queryKey: [`/api/buildings/${buildingId}/heating-systems`],
+  });
+
+  const { data: zoneControls } = useQuery({
+    queryKey: [`/api/buildings/${buildingId}/zone-controls`],
+  });
+
+  // Combine all equipment into a single list for dropdown
+  const allEquipment = [
+    ...(Array.isArray(ahus) ? ahus : []).map((ahu: any) => ({
+      equipmentId: ahu.id,
+      equipmentType: 'ahu' as const,
+      name: `${ahu.ahuId} (AHU)`,
+      displayName: `AHU: ${ahu.ahuId}`,
+    })),
+    ...(Array.isArray(pumps) ? pumps : []).map((pump: any) => ({
+      equipmentId: pump.id,
+      equipmentType: 'pump' as const,
+      name: `${pump.pumpId} (Pump)`,
+      displayName: `Pump: ${pump.pumpId}`,
+    })),
+    ...(Array.isArray(coolingSystems) ? coolingSystems : []).map((cooling: any) => ({
+      equipmentId: cooling.id,
+      equipmentType: 'cooling' as const,
+      name: `${cooling.equipmentId} (Cooling)`,
+      displayName: `Cooling: ${cooling.equipmentId}`,
+    })),
+    ...(Array.isArray(heatingSystems) ? heatingSystems : []).map((heating: any) => ({
+      equipmentId: heating.id,
+      equipmentType: 'heating' as const,
+      name: `${heating.equipmentId} (Heating)`,
+      displayName: `Heating: ${heating.equipmentId}`,
+    })),
+    ...(Array.isArray(zoneControls) ? zoneControls : []).map((zone: any) => ({
+      equipmentId: zone.id,
+      equipmentType: 'zone' as const,
+      name: `${zone.vavId} (VAV)`,
+      displayName: `VAV: ${zone.vavId}`,
+    })),
+  ];
 
   // Mutation for uploading and analyzing BMS screenshot
   const uploadMutation = useMutation({
@@ -109,6 +170,7 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
       queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/bms-analyses`] });
       setSelectedFile(null);
       setDescription("");
+      setSelectedEquipment(null);
     },
     onError: (error) => {
       toast({
@@ -160,6 +222,12 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
     const formData = new FormData();
     formData.append('screenshot', selectedFile);
     formData.append('description', description || `BMS Screenshot - ${selectedFile.name}`);
+    
+    // Add equipment assignment if selected
+    if (selectedEquipment) {
+      formData.append('assignedEquipmentId', selectedEquipment.equipmentId.toString());
+      formData.append('assignedEquipmentType', selectedEquipment.equipmentType);
+    }
 
     try {
       await uploadMutation.mutateAsync(formData);
@@ -256,6 +324,50 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
                 onChange={(e) => setDescription(e.target.value)}
                 data-testid="screenshot-description"
               />
+            </div>
+
+            <div>
+              <Label htmlFor="equipment-assignment">Assign to Equipment (Optional)</Label>
+              <Select
+                value={selectedEquipment ? `${selectedEquipment.equipmentType}-${selectedEquipment.equipmentId}` : "none"}
+                onValueChange={(value) => {
+                  if (value === "none") {
+                    setSelectedEquipment(null);
+                  } else {
+                    const [equipmentType, equipmentId] = value.split('-');
+                    const equipment = allEquipment.find(eq => 
+                      eq.equipmentType === equipmentType && eq.equipmentId.toString() === equipmentId
+                    );
+                    if (equipment) {
+                      setSelectedEquipment({
+                        equipmentId: equipment.equipmentId,
+                        equipmentType: equipment.equipmentType,
+                        name: equipment.name
+                      });
+                    }
+                  }
+                }}
+              >
+                <SelectTrigger data-testid="equipment-assignment-select">
+                  <SelectValue placeholder="Select equipment to assign this screenshot to..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No equipment assignment</SelectItem>
+                  {allEquipment.map((equipment) => (
+                    <SelectItem 
+                      key={`${equipment.equipmentType}-${equipment.equipmentId}`}
+                      value={`${equipment.equipmentType}-${equipment.equipmentId}`}
+                    >
+                      {equipment.displayName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedEquipment && (
+                <p className="text-sm text-gray-600 mt-1">
+                  Screenshot will be assigned to: <span className="font-medium">{selectedEquipment.name}</span>
+                </p>
+              )}
             </div>
 
             <Button 
