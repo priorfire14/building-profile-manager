@@ -289,6 +289,8 @@ export const bmsAnalysis = pgTable("bms_analysis", {
   alarmData: json("alarm_data"), // Active alarms detected
   analysisText: text("analysis_text"), // Full AI analysis text
   confidence: integer("confidence"), // Overall confidence score 0-100
+  assignedEquipmentId: integer("assigned_equipment_id"), // Manually assigned equipment ID
+  assignedEquipmentType: text("assigned_equipment_type"), // 'ahu', 'pump', 'cooling', 'heating', 'zone'
   reviewStatus: text("review_status").default("pending"), // 'pending', 'approved', 'rejected'
   reviewNotes: text("review_notes"),
   createdAt: timestamp("created_at").defaultNow(),
