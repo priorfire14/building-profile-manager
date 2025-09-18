@@ -24,7 +24,8 @@ import {
   insertMaintenanceSchema,
   insertUserSchema,
   insertDocumentAttachmentSchema,
-  insertBmsAnalysisSchema
+  insertBmsAnalysisSchema,
+  equipmentTypes
 } from "@shared/schema";
 import { generateEmbedding, chatWithGrok, extractCitations } from "./llm/grok";
 import { getBuildingContextData, formatBuildingContextForAI } from "./llm/buildingContext";
@@ -1084,6 +1085,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { description, assignedEquipmentId, assignedEquipmentType } = req.body;
 
+      // Helper function to cleanup uploaded file on validation errors
+      const cleanupAndReturn = (message: string, status: number = 400) => {
+        try {
+          unlinkSync(req.file!.path);
+        } catch (err) {
+          console.error("Failed to cleanup uploaded file:", err);
+        }
+        return res.status(status).json({ message });
+      };
+
+      // Validate file type (server-side check after multer)
+      const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'image/heic', 'image/avif'];
+      if (!req.file.mimetype || !allowedMimeTypes.includes(req.file.mimetype)) {
+        return cleanupAndReturn("Invalid file type. Only image files are allowed.");
+      }
+
+      // Validate assigned equipment fields
+      if ((assignedEquipmentId && !assignedEquipmentType) || (!assignedEquipmentId && assignedEquipmentType)) {
+        return cleanupAndReturn("Both assignedEquipmentId and assignedEquipmentType must be provided together, or both omitted");
+      }
+
+      // Validate equipment type if provided
+      if (assignedEquipmentType && !equipmentTypes.includes(assignedEquipmentType as any)) {
+        return cleanupAndReturn(`Invalid assignedEquipmentType. Must be one of: ${equipmentTypes.join(', ')}`);
+      }
+
+      // Validate equipment ID if provided
+      let validatedEquipmentId: number | undefined;
+      if (assignedEquipmentId) {
+        validatedEquipmentId = parseInt(assignedEquipmentId);
+        if (isNaN(validatedEquipmentId) || validatedEquipmentId <= 0) {
+          return cleanupAndReturn("assignedEquipmentId must be a positive integer");
+        }
+
+        // Verify assigned equipment exists in the building
+        try {
+          let equipmentExists = false;
+          const equipmentType = assignedEquipmentType as typeof equipmentTypes[number];
+
+          switch (equipmentType) {
+            case 'ahu':
+              const ahu = await storage.getAhusByBuildingId(buildingId);
+              equipmentExists = ahu.some(item => item.id === validatedEquipmentId);
+              break;
+            case 'pump':
+              const pumps = await storage.getPumpsByBuildingId(buildingId);
+              equipmentExists = pumps.some(item => item.id === validatedEquipmentId);
+              break;
+            case 'cooling':
+              const cooling = await storage.getCoolingSystemsByBuildingId(buildingId);
+              equipmentExists = cooling.some(item => item.id === validatedEquipmentId);
+              break;
+            case 'heating':
+              const heating = await storage.getHeatingSystemsByBuildingId(buildingId);
+              equipmentExists = heating.some(item => item.id === validatedEquipmentId);
+              break;
+            case 'zone':
+              const zones = await storage.getZoneControlsByBuildingId(buildingId);
+              equipmentExists = zones.some(item => item.id === validatedEquipmentId);
+              break;
+          }
+
+          if (!equipmentExists) {
+            return cleanupAndReturn(`Equipment with ID ${validatedEquipmentId} of type ${equipmentType} not found in building ${buildingId}`);
+          }
+        } catch (err) {
+          console.error("Error verifying equipment existence:", err);
+          return cleanupAndReturn("Failed to verify equipment assignment", 500);
+        }
+      }
+
       // First, save the uploaded screenshot as a document
       const documentData = {
         buildingId,
@@ -1128,7 +1200,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         buildingId,
         newDocument.id,
         analysisResult,
-        assignedEquipmentId ? parseInt(assignedEquipmentId) : undefined,
+        validatedEquipmentId,
         assignedEquipmentType || undefined
       );
 
