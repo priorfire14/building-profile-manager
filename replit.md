@@ -27,7 +27,7 @@ Building Profile Manager is a comprehensive web application designed to help fac
 - **Primary Database**: PostgreSQL via Neon serverless
 - **Schema Management**: Drizzle Kit for migrations
 - **Connection Pooling**: Neon serverless connection pooling
-- **Tables**: Buildings, Air Handling Units, Pumps, Cooling Systems, Heating Systems, Zone Controls, Energy Usage, Maintenance, Users
+- **Tables**: Buildings, Air Handling Units, Pumps, Cooling Systems, Heating Systems, Zone Controls, Energy Usage, Maintenance, Users, BMS Analysis
 
 ## Key Components
 
@@ -42,12 +42,15 @@ The application manages several interconnected entities:
    - Zone control systems
 3. **Operational Data**: Energy usage tracking and maintenance records
 4. **User Management**: User accounts and permissions
+5. **BMS Analysis System**: AI-powered analysis of building management system screenshots with equipment linking and operational intelligence
 
 ### API Structure
 RESTful API endpoints organized by resource:
 - `/api/buildings` - Building CRUD operations
 - `/api/buildings/:id/ahus` - Equipment-specific endpoints
 - `/api/buildings/:id/export` - Report generation
+- `/api/bms-analyses` - BMS analysis CRUD operations
+- `/api/equipment/:type/:id/bms-analyses` - Equipment-linked BMS analyses
 
 ### Form System
 Multi-step form wizard for building creation:
@@ -113,6 +116,7 @@ Excel export functionality for comprehensive building reports:
 ## Changelog
 
 Changelog:
+- September 18, 2025: Major UI and functionality enhancements - Restructured building detail tabs to two-row layout for better accessibility, implemented BMS analysis linking to equipment pages with related analysis display, added comprehensive schedule management functionality for AHU equipment with operating/maintenance/equipment schedules, enhanced BMS analysis dashboard with filtering, search, timeline view, equipment cross-references, and deep-linking support with URL-based navigation
 - August 21, 2025: Enhanced document upload system with multiple file support, improved UI with individual file management, and fixed building detail display issues
 - August 20, 2025: Enhanced Excel import functionality with ExcelJS library, automatic equipment classification, and improved error handling  
 - June 24, 2025: Initial setup
