@@ -169,6 +169,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedAhu, setSelectedAhu] = useState<AirHandlingUnit | null>(null);
   const [editingAhu, setEditingAhu] = useState<AirHandlingUnit | null>(null);
+  const [scheduleManagementAhu, setScheduleManagementAhu] = useState<AirHandlingUnit | null>(null);
   
   const queryClient = useQueryClient();
   
@@ -205,6 +206,23 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
       setEditingAhu(null);
     }
   });
+
+  const updateSchedulesMutation = useMutation({
+    mutationFn: ({ id, schedules }: { 
+      id: number, 
+      schedules: {
+        operatingSchedule?: any,
+        maintenanceSchedule?: any,
+        equipmentSchedule?: any
+      }
+    }) => {
+      return apiRequest("PATCH", `/api/ahus/${id}`, schedules);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+      setScheduleManagementAhu(null);
+    }
+  });
   
   const handleAddAhu = async (formData: any) => {
     try {
@@ -238,6 +256,18 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
       });
     } catch (error) {
       console.error("Error updating AHU:", error);
+    }
+  };
+
+  const handleScheduleUpdate = async (schedules: any) => {
+    if (!scheduleManagementAhu) return;
+    try {
+      await updateSchedulesMutation.mutateAsync({
+        id: scheduleManagementAhu.id,
+        schedules
+      });
+    } catch (error) {
+      console.error("Error updating schedules:", error);
     }
   };
   
@@ -301,8 +331,19 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                         size="icon"
                         className="text-primary-500 hover:text-primary-700"
                         onClick={() => setEditingAhu(ahu)}
+                        data-testid={`edit-ahu-${ahu.id}`}
                       >
                         <Edit className="h-5 w-5" />
+                      </Button>
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        className="text-green-500 hover:text-green-700"
+                        onClick={() => setScheduleManagementAhu(ahu)}
+                        data-testid={`manage-schedules-${ahu.id}`}
+                        title="Manage Schedules"
+                      >
+                        <Calendar className="h-5 w-5" />
                       </Button>
                       <EquipmentMoveDropdown
                         equipmentId={ahu.id}
@@ -373,6 +414,54 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                     <p className="mt-1 text-sm font-medium text-neutral-900">{ahu.location || 'N/A'}</p>
                   </div>
                 </div>
+
+                {/* Schedule Information Display */}
+                {(ahu.operatingSchedule || ahu.maintenanceSchedule || ahu.equipmentSchedule) && (
+                  <div className="mt-4 border-t border-neutral-200 pt-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Calendar className="h-4 w-4 text-blue-500" />
+                      <h5 className="text-sm font-medium text-neutral-900">Schedules</h5>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                      {ahu.operatingSchedule && (
+                        <div className="bg-blue-50 rounded-md p-3">
+                          <h6 className="text-xs font-medium text-blue-800 mb-2">Operating Schedule</h6>
+                          <p className="text-xs text-blue-700">
+                            {typeof ahu.operatingSchedule === 'string' 
+                              ? ahu.operatingSchedule 
+                              : JSON.stringify(ahu.operatingSchedule)
+                            }
+                          </p>
+                        </div>
+                      )}
+                      
+                      {ahu.maintenanceSchedule && (
+                        <div className="bg-green-50 rounded-md p-3">
+                          <h6 className="text-xs font-medium text-green-800 mb-2">Maintenance Schedule</h6>
+                          <p className="text-xs text-green-700">
+                            {typeof ahu.maintenanceSchedule === 'string' 
+                              ? ahu.maintenanceSchedule 
+                              : JSON.stringify(ahu.maintenanceSchedule)
+                            }
+                          </p>
+                        </div>
+                      )}
+                      
+                      {ahu.equipmentSchedule && (
+                        <div className="bg-yellow-50 rounded-md p-3">
+                          <h6 className="text-xs font-medium text-yellow-800 mb-2">Equipment Schedule</h6>
+                          <p className="text-xs text-yellow-700">
+                            {typeof ahu.equipmentSchedule === 'string' 
+                              ? ahu.equipmentSchedule 
+                              : JSON.stringify(ahu.equipmentSchedule)
+                            }
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {ahu.image && (
                   <div className="mt-4 flex">
@@ -508,6 +597,54 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                 <p className="text-neutral-900">{selectedAhu.areasServed || 'N/A'}</p>
               </div>
               
+              {/* Schedule Details in View Dialog */}
+              {(selectedAhu.operatingSchedule || selectedAhu.maintenanceSchedule || selectedAhu.equipmentSchedule) && (
+                <div className="col-span-2 border-t border-neutral-200 pt-4 mt-4">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Calendar className="h-5 w-5 text-blue-500" />
+                    <h3 className="text-sm font-medium text-neutral-900">Schedule Information</h3>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {selectedAhu.operatingSchedule && (
+                      <div className="bg-blue-50 rounded-lg p-4">
+                        <h4 className="text-sm font-medium text-blue-800 mb-2">Operating Schedule</h4>
+                        <p className="text-sm text-blue-700 whitespace-pre-wrap">
+                          {typeof selectedAhu.operatingSchedule === 'string' 
+                            ? selectedAhu.operatingSchedule 
+                            : JSON.stringify(selectedAhu.operatingSchedule, null, 2)
+                          }
+                        </p>
+                      </div>
+                    )}
+                    
+                    {selectedAhu.maintenanceSchedule && (
+                      <div className="bg-green-50 rounded-lg p-4">
+                        <h4 className="text-sm font-medium text-green-800 mb-2">Maintenance Schedule</h4>
+                        <p className="text-sm text-green-700 whitespace-pre-wrap">
+                          {typeof selectedAhu.maintenanceSchedule === 'string' 
+                            ? selectedAhu.maintenanceSchedule 
+                            : JSON.stringify(selectedAhu.maintenanceSchedule, null, 2)
+                          }
+                        </p>
+                      </div>
+                    )}
+                    
+                    {selectedAhu.equipmentSchedule && (
+                      <div className="bg-yellow-50 rounded-lg p-4">
+                        <h4 className="text-sm font-medium text-yellow-800 mb-2">Equipment Schedule</h4>
+                        <p className="text-sm text-yellow-700 whitespace-pre-wrap">
+                          {typeof selectedAhu.equipmentSchedule === 'string' 
+                            ? selectedAhu.equipmentSchedule 
+                            : JSON.stringify(selectedAhu.equipmentSchedule, null, 2)
+                          }
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              
               {selectedAhu.image && (
                 <div className="col-span-2 mt-4">
                   <h3 className="text-sm font-medium text-neutral-500 mb-2">Unit Image</h3>
@@ -542,7 +679,188 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Schedule Management Dialog */}
+      <Dialog open={!!scheduleManagementAhu} onOpenChange={() => setScheduleManagementAhu(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-green-500" />
+              Schedule Management: {scheduleManagementAhu?.ahuId}
+            </DialogTitle>
+            <DialogDescription>
+              Manage operating, maintenance, and equipment schedules for this AHU.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {scheduleManagementAhu && (
+            <ScheduleManagementForm 
+              ahu={scheduleManagementAhu}
+              onSave={handleScheduleUpdate}
+              isSubmitting={updateSchedulesMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
+  );
+};
+
+// Schedule Management Form Component
+interface ScheduleManagementFormProps {
+  ahu: AirHandlingUnit;
+  onSave: (schedules: any) => void;
+  isSubmitting: boolean;
+}
+
+const ScheduleManagementForm = ({ ahu, onSave, isSubmitting }: ScheduleManagementFormProps) => {
+  const [operatingSchedule, setOperatingSchedule] = useState(
+    ahu.operatingSchedule 
+      ? (typeof ahu.operatingSchedule === 'string' ? ahu.operatingSchedule : JSON.stringify(ahu.operatingSchedule, null, 2))
+      : ''
+  );
+  const [maintenanceSchedule, setMaintenanceSchedule] = useState(
+    ahu.maintenanceSchedule 
+      ? (typeof ahu.maintenanceSchedule === 'string' ? ahu.maintenanceSchedule : JSON.stringify(ahu.maintenanceSchedule, null, 2))
+      : ''
+  );
+  const [equipmentSchedule, setEquipmentSchedule] = useState(
+    ahu.equipmentSchedule 
+      ? (typeof ahu.equipmentSchedule === 'string' ? ahu.equipmentSchedule : JSON.stringify(ahu.equipmentSchedule, null, 2))
+      : ''
+  );
+
+  const handleSave = () => {
+    const schedules = {
+      operatingSchedule: operatingSchedule ? 
+        (operatingSchedule.trim().startsWith('{') || operatingSchedule.trim().startsWith('[') 
+          ? JSON.parse(operatingSchedule) 
+          : operatingSchedule) 
+        : null,
+      maintenanceSchedule: maintenanceSchedule ? 
+        (maintenanceSchedule.trim().startsWith('{') || maintenanceSchedule.trim().startsWith('[') 
+          ? JSON.parse(maintenanceSchedule) 
+          : maintenanceSchedule) 
+        : null,
+      equipmentSchedule: equipmentSchedule ? 
+        (equipmentSchedule.trim().startsWith('{') || equipmentSchedule.trim().startsWith('[') 
+          ? JSON.parse(equipmentSchedule) 
+          : equipmentSchedule) 
+        : null,
+    };
+    onSave(schedules);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Current Schedule Summary */}
+      <div className="bg-neutral-50 rounded-lg p-4">
+        <h3 className="text-sm font-medium text-neutral-900 mb-3">Current Schedule Summary</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="text-center">
+            <div className="text-xs text-neutral-500 mb-1">Operating Schedule</div>
+            <div className={`text-sm ${ahu.operatingSchedule ? 'text-green-600' : 'text-red-500'}`}>
+              {ahu.operatingSchedule ? '✓ Configured' : '✗ Not Set'}
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-xs text-neutral-500 mb-1">Maintenance Schedule</div>
+            <div className={`text-sm ${ahu.maintenanceSchedule ? 'text-green-600' : 'text-red-500'}`}>
+              {ahu.maintenanceSchedule ? '✓ Configured' : '✗ Not Set'}
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-xs text-neutral-500 mb-1">Equipment Schedule</div>
+            <div className={`text-sm ${ahu.equipmentSchedule ? 'text-green-600' : 'text-red-500'}`}>
+              {ahu.equipmentSchedule ? '✓ Configured' : '✗ Not Set'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Operating Schedule */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-neutral-900 flex items-center gap-2">
+          <div className="w-3 h-3 bg-blue-500 rounded"></div>
+          Operating Schedule
+        </label>
+        <Textarea
+          placeholder="e.g. Monday-Friday: 6:00 AM - 10:00 PM, Saturday-Sunday: 8:00 AM - 6:00 PM"
+          value={operatingSchedule}
+          onChange={(e) => setOperatingSchedule(e.target.value)}
+          className="min-h-24"
+          data-testid="operating-schedule-input"
+        />
+        <p className="text-xs text-neutral-500">
+          Define when this AHU operates daily and weekly. Can be text or JSON format.
+        </p>
+      </div>
+
+      {/* Maintenance Schedule */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-neutral-900 flex items-center gap-2">
+          <div className="w-3 h-3 bg-green-500 rounded"></div>
+          Maintenance Schedule
+        </label>
+        <Textarea
+          placeholder="e.g. Filter change: Every 3 months, Coil cleaning: Bi-annually, Belt inspection: Monthly"
+          value={maintenanceSchedule}
+          onChange={(e) => setMaintenanceSchedule(e.target.value)}
+          className="min-h-24"
+          data-testid="maintenance-schedule-input"
+        />
+        <p className="text-xs text-neutral-500">
+          Preventive maintenance tasks and their frequency.
+        </p>
+      </div>
+
+      {/* Equipment Schedule */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-neutral-900 flex items-center gap-2">
+          <div className="w-3 h-3 bg-yellow-500 rounded"></div>
+          Equipment Schedule
+        </label>
+        <Textarea
+          placeholder="e.g. Summer mode: May-September, Winter mode: October-April, Seasonal setpoint adjustments"
+          value={equipmentSchedule}
+          onChange={(e) => setEquipmentSchedule(e.target.value)}
+          className="min-h-24"
+          data-testid="equipment-schedule-input"
+        />
+        <p className="text-xs text-neutral-500">
+          Seasonal configurations and special operating modes.
+        </p>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex justify-end gap-3 pt-4 border-t">
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOperatingSchedule(ahu.operatingSchedule 
+              ? (typeof ahu.operatingSchedule === 'string' ? ahu.operatingSchedule : JSON.stringify(ahu.operatingSchedule, null, 2))
+              : '');
+            setMaintenanceSchedule(ahu.maintenanceSchedule 
+              ? (typeof ahu.maintenanceSchedule === 'string' ? ahu.maintenanceSchedule : JSON.stringify(ahu.maintenanceSchedule, null, 2))
+              : '');
+            setEquipmentSchedule(ahu.equipmentSchedule 
+              ? (typeof ahu.equipmentSchedule === 'string' ? ahu.equipmentSchedule : JSON.stringify(ahu.equipmentSchedule, null, 2))
+              : '');
+          }}
+          disabled={isSubmitting}
+        >
+          Reset
+        </Button>
+        <Button 
+          onClick={handleSave}
+          disabled={isSubmitting}
+          className="bg-green-500 hover:bg-green-600"
+          data-testid="save-schedules-button"
+        >
+          {isSubmitting ? 'Saving...' : 'Save Schedules'}
+        </Button>
+      </div>
+    </div>
   );
 };
 

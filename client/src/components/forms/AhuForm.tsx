@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -59,6 +60,10 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
       humiditySetpoint: initialData?.humiditySetpoint || "",
       areasServed: initialData?.areasServed || "",
       image: initialData?.image || "",
+      // Schedule fields
+      operatingSchedule: initialData?.operatingSchedule || null,
+      maintenanceSchedule: initialData?.maintenanceSchedule || null,
+      equipmentSchedule: initialData?.equipmentSchedule || null,
     },
   });
 
@@ -545,6 +550,107 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
             </FormItem>
           )}
         />
+
+        {/* Schedule Management Section */}
+        <div className="border-t pt-6 mt-6">
+          <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            Schedule Management
+          </h3>
+          
+          <div className="space-y-4">
+            {/* Operating Schedule */}
+            <FormField
+              control={form.control}
+              name="operatingSchedule"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Operating Schedule</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="e.g. Monday-Friday: 6:00 AM - 10:00 PM, Saturday-Sunday: 8:00 AM - 6:00 PM"
+                      {...field} 
+                      value={field.value ? (typeof field.value === 'string' ? field.value : JSON.stringify(field.value, null, 2)) : ''}
+                      onChange={(e) => {
+                        // Try to parse as JSON, fallback to string
+                        const value = e.target.value;
+                        try {
+                          field.onChange(JSON.parse(value));
+                        } catch {
+                          field.onChange(value);
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Define when this AHU operates. Can be text or structured schedule data.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Maintenance Schedule */}
+            <FormField
+              control={form.control}
+              name="maintenanceSchedule"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Maintenance Schedule</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="e.g. Filter change: Every 3 months, Coil cleaning: Bi-annually, Belt inspection: Monthly"
+                      {...field}
+                      value={field.value ? (typeof field.value === 'string' ? field.value : JSON.stringify(field.value, null, 2)) : ''}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        try {
+                          field.onChange(JSON.parse(value));
+                        } catch {
+                          field.onChange(value);
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Preventive maintenance schedule and tasks for this AHU.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Equipment Schedule */}
+            <FormField
+              control={form.control}
+              name="equipmentSchedule"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Equipment Schedule</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="e.g. Summer mode: May-September, Winter mode: October-April, Setpoint adjustments, Seasonal configurations"
+                      {...field}
+                      value={field.value ? (typeof field.value === 'string' ? field.value : JSON.stringify(field.value, null, 2)) : ''}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        try {
+                          field.onChange(JSON.parse(value));
+                        } catch {
+                          field.onChange(value);
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    General equipment scheduling including seasonal changes and special configurations.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
 
         <div className="flex justify-end">
           <Button type="submit" disabled={isSubmitting}>

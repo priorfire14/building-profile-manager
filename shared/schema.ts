@@ -53,6 +53,10 @@ export const airHandlingUnits = pgTable("air_handling_units", {
   areasServed: text("areas_served"),
   maintenanceNotes: text("maintenance_notes"),
   image: text("image"),
+  // Schedule fields - nullable for backward compatibility
+  operatingSchedule: json("operating_schedule"), // Daily/weekly operating hours
+  maintenanceSchedule: json("maintenance_schedule"), // Preventive maintenance schedule  
+  equipmentSchedule: json("equipment_schedule"), // General equipment scheduling
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
