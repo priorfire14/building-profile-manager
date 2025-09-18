@@ -1290,6 +1290,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get BMS analyses by equipment ID and type
+  app.get("/api/equipment/:equipmentType/:equipmentId/bms-analyses", async (req: Request, res: Response) => {
+    try {
+      const equipmentId = parseInt(req.params.equipmentId);
+      const { equipmentType } = req.params;
+
+      if (isNaN(equipmentId)) {
+        return res.status(400).json({ message: "Invalid equipment ID" });
+      }
+
+      if (!equipmentTypes.includes(equipmentType as any)) {
+        return res.status(400).json({ message: "Invalid equipment type. Must be one of: " + equipmentTypes.join(', ') });
+      }
+
+      const analyses = await storage.getBmsAnalysesByEquipment(equipmentId, equipmentType);
+      res.json(analyses);
+    } catch (error) {
+      console.error("Error fetching BMS analyses for equipment:", error);
+      res.status(500).json({ message: "Failed to fetch BMS analyses for equipment" });
+    }
+  });
+
   // Get equipment insights for a building
   app.get("/api/buildings/:buildingId/equipment-insights", async (req: Request, res: Response) => {
     try {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit, Trash2 } from "lucide-react";
+import { Plus, Eye, Edit, Trash2, Brain, Calendar, CheckCircle, AlertCircle, XCircle, Clock } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -14,13 +14,156 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { AirHandlingUnit } from "@shared/schema";
+import { AirHandlingUnit, BmsAnalysis } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import AhuForm from "@/components/forms/AhuForm";
 
 interface AhuDetailProps {
   buildingId: number;
 }
+
+interface RelatedBmsAnalysesProps {
+  equipmentId: number;
+  equipmentType: string;
+}
+
+const RelatedBmsAnalyses = ({ equipmentId, equipmentType }: RelatedBmsAnalysesProps) => {
+  const { data: bmsAnalyses, isLoading: isLoadingBms } = useQuery<BmsAnalysis[]>({
+    queryKey: [`/api/equipment/${equipmentType}/${equipmentId}/bms-analyses`],
+    enabled: equipmentId > 0
+  });
+
+  const getStatusIcon = (status: string | null) => {
+    switch (status) {
+      case 'approved':
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'rejected':
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      case 'pending':
+      default:
+        return <Clock className="h-4 w-4 text-yellow-500" />;
+    }
+  };
+
+  const getConfidenceBadge = (confidence: number | null) => {
+    if (!confidence) return <Badge variant="secondary">N/A</Badge>;
+    
+    if (confidence >= 80) {
+      return <Badge className="bg-green-100 text-green-800">High ({confidence}%)</Badge>;
+    } else if (confidence >= 60) {
+      return <Badge className="bg-yellow-100 text-yellow-800">Medium ({confidence}%)</Badge>;
+    } else {
+      return <Badge className="bg-red-100 text-red-800">Low ({confidence}%)</Badge>;
+    }
+  };
+
+  if (isLoadingBms) {
+    return (
+      <div className="mt-4 border-t border-neutral-200 pt-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Brain className="h-5 w-5 text-blue-500" />
+          <h6 className="text-sm font-medium text-neutral-900">Related BMS Analyses</h6>
+        </div>
+        <div className="space-y-2">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!bmsAnalyses || bmsAnalyses.length === 0) {
+    return (
+      <div className="mt-4 border-t border-neutral-200 pt-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Brain className="h-5 w-5 text-blue-500" />
+          <h6 className="text-sm font-medium text-neutral-900">Related BMS Analyses</h6>
+        </div>
+        <p className="text-sm text-neutral-500">No BMS analyses have been assigned to this equipment yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 border-t border-neutral-200 pt-4">
+      <div className="flex items-center gap-2 mb-3">
+        <Brain className="h-5 w-5 text-blue-500" />
+        <h6 className="text-sm font-medium text-neutral-900">Related BMS Analyses</h6>
+        <Badge variant="secondary">{bmsAnalyses.length}</Badge>
+      </div>
+      
+      <div className="space-y-3">
+        {bmsAnalyses.map((analysis) => (
+          <div key={analysis.id} className="bg-white rounded-md border border-neutral-200 p-3 hover:shadow-sm transition-shadow">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  {getStatusIcon(analysis.reviewStatus)}
+                  <span className="text-xs font-medium text-neutral-600">
+                    {analysis.reviewStatus ? 
+                      analysis.reviewStatus.charAt(0).toUpperCase() + analysis.reviewStatus.slice(1) : 
+                      'Pending'}
+                  </span>
+                  <Calendar className="h-3 w-3 text-neutral-400 ml-2" />
+                  <span className="text-xs text-neutral-500">
+                    {analysis.createdAt ? new Date(analysis.createdAt).toLocaleDateString() : 'Unknown'}
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs font-medium text-neutral-500">Confidence:</span>
+                  {getConfidenceBadge(analysis.confidence)}
+                </div>
+                
+                {analysis.analysisText && (
+                  <p className="text-xs text-neutral-600 line-clamp-2">
+                    {analysis.analysisText.substring(0, 150)}
+                    {analysis.analysisText.length > 150 ? '...' : ''}
+                  </p>
+                )}
+              </div>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-blue-600 hover:text-blue-800 ml-2"
+                data-testid={`view-analysis-${analysis.id}`}
+                onClick={() => {
+                  // You could add a modal or navigate to a detailed analysis view
+                  console.log('View analysis details:', analysis);
+                }}
+              >
+                <Eye className="h-4 w-4 mr-1" />
+                View
+              </Button>
+            </div>
+            
+            {analysis.detectedIssues && Array.isArray(analysis.detectedIssues) && (analysis.detectedIssues as any[]).length > 0 && (
+              <div className="mt-2 pt-2 border-t border-neutral-100">
+                <div className="flex items-center gap-1 mb-1">
+                  <AlertCircle className="h-3 w-3 text-orange-500" />
+                  <span className="text-xs font-medium text-neutral-600">Issues Detected:</span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(analysis.detectedIssues as any[]).slice(0, 3).map((issue: any, index: number) => (
+                    <Badge key={index} variant="secondary" className="text-xs bg-orange-50 text-orange-700">
+                      {typeof issue === 'string' ? issue : (issue?.type || issue?.description || 'Issue')}
+                    </Badge>
+                  ))}
+                  {(analysis.detectedIssues as any[]).length > 3 && (
+                    <Badge variant="secondary" className="text-xs">
+                      +{(analysis.detectedIssues as any[]).length - 3} more
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const AhuDetail = ({ buildingId }: AhuDetailProps) => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -63,10 +206,16 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
     }
   });
   
-  const handleAddAhu = async (formData: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAddAhu = async (formData: any) => {
     try {
+      // Clean up undefined values - convert them to null to match schema expectations
+      const cleanedData = Object.keys(formData).reduce((acc, key) => {
+        acc[key] = formData[key] === undefined ? null : (formData[key] === "" ? null : formData[key]);
+        return acc;
+      }, {} as any);
+
       await createAhuMutation.mutateAsync({
-        ...formData,
+        ...cleanedData,
         buildingId
       });
     } catch (error) {
@@ -74,12 +223,18 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
     }
   };
 
-  const handleEditAhu = async (formData: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleEditAhu = async (formData: any) => {
     if (!editingAhu) return;
     try {
+      // Clean up undefined values - convert them to null to match schema expectations
+      const cleanedData = Object.keys(formData).reduce((acc, key) => {
+        acc[key] = formData[key] === undefined ? null : (formData[key] === "" ? null : formData[key]);
+        return acc;
+      }, {} as any);
+
       await updateAhuMutation.mutateAsync({
         id: editingAhu.id,
-        data: formData
+        data: cleanedData
       });
     } catch (error) {
       console.error("Error updating AHU:", error);
@@ -224,6 +379,9 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                     <img className="h-20 w-20 object-cover rounded" src={ahu.image} alt={`${ahu.ahuId} Image`} />
                   </div>
                 )}
+
+                {/* Related BMS Analyses Section */}
+                <RelatedBmsAnalyses equipmentId={ahu.id} equipmentType="ahu" />
               </div>
             ))}
           </div>

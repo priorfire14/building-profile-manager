@@ -236,41 +236,46 @@ const BuildingDetail = () => {
 
       {/* Equipment Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
-        <TabsList className="mb-4 border-b border-neutral-200 w-full h-auto flex overflow-x-auto">
-          <TabsTrigger value="about" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+        <TabsList className="mb-4 border-b border-neutral-200 w-full h-auto grid grid-cols-6 grid-rows-2 gap-0">
+          {/* First Row */}
+          <TabsTrigger value="about" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             About
           </TabsTrigger>
-          <TabsTrigger value="air-handling-units" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="air-handling-units" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Air Handling Units
           </TabsTrigger>
-          <TabsTrigger value="pump-systems" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="pump-systems" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Pump Systems
           </TabsTrigger>
-          <TabsTrigger value="cooling-systems" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="cooling-systems" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Cooling Systems
           </TabsTrigger>
-          <TabsTrigger value="heating-systems" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="heating-systems" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Heating Systems
           </TabsTrigger>
-          <TabsTrigger value="zone-controls" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="zone-controls" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Zone Controls
           </TabsTrigger>
-          <TabsTrigger value="energy-usage" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          
+          {/* Second Row */}
+          <TabsTrigger value="energy-usage" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Energy Usage
           </TabsTrigger>
-          <TabsTrigger value="maintenance" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="maintenance" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Maintenance
           </TabsTrigger>
-          <TabsTrigger value="documents" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="documents" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Attachments
           </TabsTrigger>
-          <TabsTrigger value="chat" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
+          <TabsTrigger value="chat" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
             Chat
           </TabsTrigger>
-          <TabsTrigger value="bms-analysis" className="py-3 px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600">
-            <Brain className="h-4 w-4 mr-2" />
+          <TabsTrigger value="bms-analysis" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
+            <Brain className="h-4 w-4 mr-1 sm:mr-2" />
             BMS Analysis
           </TabsTrigger>
+          {/* Empty cell to complete the grid */}
+          <div className="border-b border-neutral-200"></div>
         </TabsList>
         
         <TabsContent value="about" className="mt-0">

@@ -14,7 +14,7 @@ import {
   heatingSystems, zoneControls, energyUsage, maintenance, users, documentAttachments, bmsAnalysis
 } from '@shared/schema';
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   // Building operations
@@ -83,6 +83,7 @@ export interface IStorage {
   
   // BMS analysis operations
   getBmsAnalysesByBuildingId(buildingId: number): Promise<BmsAnalysis[]>;
+  getBmsAnalysesByEquipment(equipmentId: number, equipmentType: string): Promise<BmsAnalysis[]>;
   getBmsAnalysis(id: number): Promise<BmsAnalysis | undefined>;
   createBmsAnalysis(analysis: InsertBmsAnalysis): Promise<BmsAnalysis>;
   updateBmsAnalysis(id: number, analysis: Partial<BmsAnalysis>): Promise<BmsAnalysis | undefined>;
@@ -1044,6 +1045,15 @@ export class DatabaseStorage implements IStorage {
   // BMS analysis operations
   async getBmsAnalysesByBuildingId(buildingId: number): Promise<BmsAnalysis[]> {
     return db.select().from(bmsAnalysis).where(eq(bmsAnalysis.buildingId, buildingId));
+  }
+
+  async getBmsAnalysesByEquipment(equipmentId: number, equipmentType: string): Promise<BmsAnalysis[]> {
+    return db.select().from(bmsAnalysis).where(
+      and(
+        eq(bmsAnalysis.assignedEquipmentId, equipmentId),
+        eq(bmsAnalysis.assignedEquipmentType, equipmentType)
+      )
+    );
   }
 
   async getBmsAnalysis(id: number): Promise<BmsAnalysis | undefined> {
