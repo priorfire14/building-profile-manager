@@ -20,7 +20,8 @@ import {
   insertEnergyUsageSchema,
   insertMaintenanceSchema,
   insertUserSchema,
-  insertDocumentAttachmentSchema
+  insertDocumentAttachmentSchema,
+  insertBmsAnalysisSchema
 } from "@shared/schema";
 import { generateEmbedding, chatWithGrok, extractCitations } from "./llm/grok";
 import { getBuildingContextData, formatBuildingContextForAI } from "./llm/buildingContext";
@@ -28,6 +29,7 @@ import { processLocalChat } from "./chat/localChat";
 import { parseFile, getMimeTypeFromExtension, getFileExtension } from "./rag/parsers";
 import { chunkDocument } from "./rag/chunker";
 import { clearNamespace, upsertEmbedding, queryByKeywords, getNamespaceStats } from "./db/vector";
+import { bmsAnalysisService } from "./services/bmsAnalysisService";
 
 // Helper function to validate request body
 function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
@@ -1032,6 +1034,173 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting document:", error);
       res.status(500).json({ message: "Failed to delete document" });
+    }
+  });
+
+  // BMS Analysis routes
+  // Create multer upload specifically for images  
+  const bmsUpload = multer({
+    dest: uploadsDir,
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB limit for screenshots
+    },
+    fileFilter: (req, file, cb) => {
+      const allowedImageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp'];
+      cb(null, allowedImageTypes.includes(file.mimetype));
+    }
+  });
+
+  // Get BMS analyses for a building
+  app.get("/api/buildings/:buildingId/bms-analyses", async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const analyses = await storage.getBmsAnalysesByBuildingId(buildingId);
+      res.json(analyses);
+    } catch (error) {
+      console.error("Error fetching BMS analyses:", error);
+      res.status(500).json({ message: "Failed to fetch BMS analyses" });
+    }
+  });
+
+  // Upload BMS screenshot and analyze
+  app.post("/api/buildings/:buildingId/bms-screenshots/analyze", bmsUpload.single('screenshot'), async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No screenshot uploaded" });
+      }
+
+      const { description } = req.body;
+
+      // First, save the uploaded screenshot as a document
+      const documentData = {
+        buildingId,
+        fileName: req.file.filename,
+        originalName: req.file.originalname,
+        fileType: req.file.mimetype,
+        fileSize: req.file.size,
+        filePath: req.file.path,
+        category: "bms_screenshots",
+        description: description || "BMS Screenshot for AI Analysis",
+        uploadedAt: new Date()
+      };
+
+      const newDocument = await storage.createDocument(documentData);
+
+      // Read the image file and convert to base64
+      const imageBuffer = readFileSync(req.file.path);
+      const base64Image = imageBuffer.toString('base64');
+
+      // Get all building equipment for context
+      const [ahus, pumps, coolingSystems, heatingSystems, zoneControls] = await Promise.all([
+        storage.getAhusByBuildingId(buildingId),
+        storage.getPumpsByBuildingId(buildingId),
+        storage.getCoolingSystemsByBuildingId(buildingId),
+        storage.getHeatingSystemsByBuildingId(buildingId),
+        storage.getZoneControlsByBuildingId(buildingId)
+      ]);
+
+      const buildingEquipment = {
+        ahus,
+        pumps,
+        coolingSystems,
+        heatingSystems,
+        zoneControls
+      };
+
+      // Analyze the screenshot using AI
+      const analysisResult = await bmsAnalysisService.analyzeBMSScreenshot(base64Image, buildingEquipment);
+
+      // Save the analysis results to database
+      const bmsAnalysisData = bmsAnalysisService.createBmsAnalysisRecord(
+        buildingId,
+        newDocument.id,
+        analysisResult
+      );
+
+      const newAnalysis = await storage.createBmsAnalysis(bmsAnalysisData);
+
+      // Return the complete result including document and analysis
+      res.status(201).json({
+        document: newDocument,
+        analysis: newAnalysis,
+        ...analysisResult
+      });
+
+    } catch (error) {
+      console.error("Error analyzing BMS screenshot:", error);
+      res.status(500).json({ 
+        message: "Failed to analyze BMS screenshot", 
+        error: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
+  // Get specific BMS analysis
+  app.get("/api/bms-analyses/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid analysis ID" });
+      }
+
+      const analysis = await storage.getBmsAnalysis(id);
+      if (!analysis) {
+        return res.status(404).json({ message: "BMS analysis not found" });
+      }
+
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error fetching BMS analysis:", error);
+      res.status(500).json({ message: "Failed to fetch BMS analysis" });
+    }
+  });
+
+  // Update BMS analysis (for review status, notes, etc.)
+  app.patch("/api/bms-analyses/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid analysis ID" });
+      }
+
+      const analysis = await storage.updateBmsAnalysis(id, req.body);
+      if (!analysis) {
+        return res.status(404).json({ message: "BMS analysis not found" });
+      }
+
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error updating BMS analysis:", error);
+      res.status(500).json({ message: "Failed to update BMS analysis" });
+    }
+  });
+
+  // Delete BMS analysis
+  app.delete("/api/bms-analyses/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid analysis ID" });
+      }
+
+      const deleted = await storage.deleteBmsAnalysis(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "BMS analysis not found" });
+      }
+
+      res.json({ message: "BMS analysis deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting BMS analysis:", error);
+      res.status(500).json({ message: "Failed to delete BMS analysis" });
     }
   });
 
