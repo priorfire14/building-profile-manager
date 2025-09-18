@@ -2,6 +2,10 @@ import { pgTable, text, serial, integer, json, boolean, date, timestamp } from "
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Shared equipment type union for consistency
+export const equipmentTypes = ['ahu', 'pump', 'cooling', 'heating', 'zone'] as const;
+export type EquipmentType = typeof equipmentTypes[number];
+
 // Building schema
 export const buildings = pgTable("buildings", {
   id: serial("id").primaryKey(),
@@ -301,6 +305,8 @@ export const insertBmsAnalysisSchema = createInsertSchema(bmsAnalysis).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  assignedEquipmentType: z.enum(equipmentTypes).optional().nullable(),
 });
 
 export type BmsAnalysis = typeof bmsAnalysis.$inferSelect;

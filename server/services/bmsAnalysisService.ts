@@ -5,7 +5,8 @@ import {
   CoolingSystem, 
   HeatingSystem, 
   ZoneControl,
-  InsertBmsAnalysis 
+  InsertBmsAnalysis,
+  EquipmentType
 } from "@shared/schema";
 
 const openai = new OpenAI({ 
@@ -24,7 +25,7 @@ export interface BMSAnalysisResult {
 
 export interface EquipmentMatch {
   equipmentId: string;
-  equipmentType: 'ahu' | 'pump' | 'cooling' | 'heating' | 'zone';
+  equipmentType: EquipmentType;
   matchedDatabaseId?: number;
   confidence: number;
   location?: string;

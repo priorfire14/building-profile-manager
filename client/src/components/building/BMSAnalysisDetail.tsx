@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { EquipmentType } from "@shared/schema";
 
 interface BMSAnalysisDetailProps {
   buildingId: number;
@@ -28,7 +29,7 @@ interface BMSAnalysisDetailProps {
 
 interface EquipmentMatch {
   equipmentId: string;
-  equipmentType: 'ahu' | 'pump' | 'cooling' | 'heating' | 'zone';
+  equipmentType: EquipmentType;
   matchedDatabaseId?: number;
   confidence: number;
   location?: string;
@@ -69,6 +70,8 @@ interface BMSAnalysis {
   alarmData: AlarmData[];
   analysisText: string;
   confidence: number;
+  assignedEquipmentId?: number;
+  assignedEquipmentType?: EquipmentType;
   reviewStatus: 'pending' | 'approved' | 'rejected';
   reviewNotes?: string;
   createdAt: Date;
@@ -83,7 +86,7 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
   const [description, setDescription] = useState("");
   const [selectedEquipment, setSelectedEquipment] = useState<{
     equipmentId: number;
-    equipmentType: 'ahu' | 'pump' | 'cooling' | 'heating' | 'zone';
+    equipmentType: EquipmentType;
     name: string;
   } | null>(null);
 
@@ -424,6 +427,27 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
                     {analysis.analysisText}
                   </p>
                 </div>
+
+                {/* Assigned Equipment */}
+                {analysis.assignedEquipmentId != null && !!analysis.assignedEquipmentType && (
+                  <div>
+                    <h4 className="font-medium mb-2 flex items-center gap-2">
+                      <Eye className="h-4 w-4 text-blue-500" />
+                      Assigned Equipment
+                    </h4>
+                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-md" data-testid="assigned-equipment">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="border-blue-500 text-blue-700">
+                          {analysis.assignedEquipmentType.toUpperCase()}
+                        </Badge>
+                        <span className="font-medium">ID: {analysis.assignedEquipmentId}</span>
+                      </div>
+                      <p className="text-sm text-blue-700 mt-1">
+                        This screenshot has been manually assigned to specific equipment by IT staff for precise documentation.
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Equipment Matches */}
                 {analysis.equipmentMatches && analysis.equipmentMatches.length > 0 && (
