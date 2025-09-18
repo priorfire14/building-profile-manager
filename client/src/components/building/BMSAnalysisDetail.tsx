@@ -10,7 +10,8 @@ import {
   Brain,
   AlertCircle,
   FileImage,
-  Loader2
+  Loader2,
+  Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,6 +90,7 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
     equipmentType: EquipmentType;
     name: string;
   } | null>(null);
+  const [deletingAnalysisId, setDeletingAnalysisId] = useState<number | null>(null);
 
   // Query for existing BMS analyses
   const { data: analyses, isLoading } = useQuery<BMSAnalysis[]>({
@@ -183,6 +185,45 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
       });
     },
   });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (analysisId: number) => {
+      const response = await fetch(`/api/bms-analyses/${analysisId}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Delete failed');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Analysis Deleted",
+        description: "BMS analysis has been deleted successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/bms-analyses`] });
+      setDeletingAnalysisId(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+      setDeletingAnalysisId(null);
+    },
+  });
+
+  const handleDeleteAnalysis = (analysisId: number) => {
+    if (confirm("Are you sure you want to delete this BMS analysis? This action cannot be undone.")) {
+      setDeletingAnalysisId(analysisId);
+      deleteMutation.mutate(analysisId);
+    }
+  };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -413,6 +454,20 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
                     <Badge variant="outline" className={`${analysis.confidence >= 80 ? 'border-green-500 text-green-700' : analysis.confidence >= 60 ? 'border-yellow-500 text-yellow-700' : 'border-red-500 text-red-700'}`} data-testid={`confidence-badge-${analysis.id}`}>
                       {analysis.confidence}% Confidence
                     </Badge>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDeleteAnalysis(analysis.id)}
+                      disabled={deletingAnalysisId === analysis.id}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      data-testid={`delete-analysis-${analysis.id}`}
+                    >
+                      {deletingAnalysisId === analysis.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </Button>
                   </div>
                 </div>
                 <p className="text-sm text-gray-600">

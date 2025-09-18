@@ -1,0 +1,29 @@
+Context. The building is located in Charleston, South Carolina (hot/humid climate), and belongs to MUSC or MUHA. Use the screenshot from the Building Management System (BMS) and the associated equipment schedule to evaluate energy efficiency and humidity control for the specified equipment (air‑handling units, chillers, pumps, cooling towers). Consider key parameters:
+– Outdoor air temperature and humidity, supply/return air temperatures and relative humidity, chilled‑water supply/return temperatures, differential pressure setpoints, valve positions, fan and pump speeds, occupancy schedules, and current operating mode.
+– Equipment schedule data: occupied/unoccupied times, required space temperature and humidity ranges (health‑care spaces often require 40–60 % RH
+wbdg.org
+), air‑change requirements (ASHRAE 62.1/170), and any manual overrides.
+– Building pressurization status; ensure slight positive pressure (~+1 Pa) to prevent moisture infiltration
+wbdg.org
+.
+– Identify humidity issues: high indoor RH due to over‑ventilation, inadequate dehumidification, or supply‑air temperature set too low (causing reheat).
+– Determine if chilled‑water supply temperature, chilled‑water pumping differential pressure, AHU supply‑air temperature, and AHU static pressure are reset based on load. CHW supply‑temperature reset can cut chiller compressor energy by about 2–2.5 % per °F increase
+csemag.com
+; AHU supply‑air temperature reset reduces reheat and fan energy
+csemag.com
+; static‑pressure reset can save 5–7 % of HVAC power
+csemag.com
+.
+– Look for variable‑frequency drives (VFDs) on fans and pumps; reducing motor speed from 100 % to 90 % can save about 27 % in energy
+ashe.org
+.
+– Check if equipment is running during low or no occupancy. Establishing setbacks and eliminating manual holds can yield significant savings
+ashe.org
+, and tailoring ventilation to actual occupancy can reduce AHU energy by roughly 65 %
+ashe.org
+.
+– Assess whether dehumidification uses energy‑recovery devices (e.g., wraparound coils)
+wbdg.org
+ or dedicated outdoor‑air systems; if not, recommend their use.
+
+Expected output. Provide a summary of observed inefficiencies and actionable energy‑saving recommendations tailored to a hot‑humid, health‑care environment. Recommendations might include adjusting schedules, resetting supply‑air and chilled‑water setpoints, installing or optimizing VFDs, adding energy‑recovery components, improving humidity control strategies, or correcting pressurization and infiltration problems. Quantify potential energy savings where possible.
