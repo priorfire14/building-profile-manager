@@ -1667,8 +1667,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           
           // Clean up temporary file
           try {
-            const fs = require('fs');
-            fs.unlinkSync(req.file.path);
+            unlinkSync(req.file.path);
           } catch (cleanupError) {
             console.error('Error cleaning up temp file:', cleanupError);
           }
@@ -2014,8 +2013,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         if (req.file.mimetype === 'application/pdf') {
           // Use PDF parser with AI classification
           const parser = new PDFEquipmentParser();
-          const fs = require('fs');
-          const fileBuffer = fs.readFileSync(req.file.path);
+          const fileBuffer = readFileSync(req.file.path);
           equipmentData = await parser.parseBulkEquipment([fileBuffer.toString('utf8')], req.file.originalname);
         } else if (req.file.mimetype.includes('excel') || req.file.mimetype.includes('csv') || 
                    req.file.originalname.toLowerCase().endsWith('.xlsx') ||
@@ -2024,8 +2022,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           equipmentData = await parseExcelFile(req.file.path, req.file.originalname);
         } else {
           // For other file types, use Grok to analyze the content
-          const fs = require('fs');
-          const fileContent = fs.readFileSync(req.file.path, 'utf8');
+          const fileContent = readFileSync(req.file.path, 'utf8');
           analysisText = await analyzeEquipmentFile(fileContent, req.file.originalname);
         }
 
@@ -2080,8 +2077,7 @@ You can now view and manage this equipment in the respective tabs. ${message ? `
         console.error('Error processing uploaded file:', parseError);
         // Clean up temporary file
         try {
-          const fs = require('fs');
-          fs.unlinkSync(req.file.path);
+          unlinkSync(req.file.path);
         } catch (cleanupError) {
           console.error('Error cleaning up temp file:', cleanupError);
         }
@@ -2098,8 +2094,7 @@ You can now view and manage this equipment in the respective tabs. ${message ? `
       // Clean up temporary file if it exists
       try {
         if (req.file?.path) {
-          const fs = require('fs');
-          fs.unlinkSync(req.file.path);
+          unlinkSync(req.file.path);
         }
       } catch (cleanupError) {
         console.error('Error cleaning up temp file:', cleanupError);
