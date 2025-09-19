@@ -12,6 +12,7 @@ const storage = new DatabaseStorage();
 const equipmentIntegrationService = new EquipmentIntegrationService(storage);
 import { PDFEquipmentParser } from "./pdfParser";
 import { AIEquipmentClassifier } from "./services/aiEquipmentClassifier";
+import OpenAI from "openai";
 import ExcelJS from 'exceljs';
 import { z } from "zod";
 import {
@@ -1665,7 +1666,12 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           }
           
           // Clean up temporary file
-          unlinkSync(filePath);
+          try {
+            const fs = require('fs');
+            fs.unlinkSync(req.file.path);
+          } catch (cleanupError) {
+            console.error('Error cleaning up temp file:', cleanupError);
+          }
           
           res.json(equipment);
           
@@ -1985,6 +1991,126 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
     }
   });
 
+  // Chat endpoint with file attachment support for equipment parsing
+  app.post("/api/buildings/:buildingId/chat/upload", upload.single('file'), async (req: Request, res: Response) => {
+    try {
+      const buildingId = parseInt(req.params.buildingId);
+      
+      if (isNaN(buildingId)) {
+        return res.status(400).json({ message: "Invalid building ID" });
+      }
+
+      const { message } = req.body;
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Process the file based on type
+      let equipmentData = null;
+      let analysisText = "";
+
+      try {
+        if (req.file.mimetype === 'application/pdf') {
+          // Use PDF parser with AI classification
+          const parser = new PDFEquipmentParser();
+          const fs = require('fs');
+          const fileBuffer = fs.readFileSync(req.file.path);
+          equipmentData = await parser.parseBulkEquipment([fileBuffer.toString('utf8')], req.file.originalname);
+        } else if (req.file.mimetype.includes('excel') || req.file.mimetype.includes('csv') || 
+                   req.file.originalname.toLowerCase().endsWith('.xlsx') ||
+                   req.file.originalname.toLowerCase().endsWith('.csv')) {
+          // Handle Excel/CSV files using existing parsing logic
+          equipmentData = await parseExcelFile(req.file.path, req.file.originalname);
+        } else {
+          // For other file types, use Grok to analyze the content
+          const fs = require('fs');
+          const fileContent = fs.readFileSync(req.file.path, 'utf8');
+          analysisText = await analyzeEquipmentFile(fileContent, req.file.originalname);
+        }
+
+        // If we have equipment data, add it to the building
+        if (equipmentData && (equipmentData.ahus.length > 0 || equipmentData.pumps.length > 0 || 
+                               equipmentData.coolingSystems.length > 0 || equipmentData.heatingSystems.length > 0)) {
+          
+          await addEquipmentToBuilding(buildingId, equipmentData);
+          
+          const summary = `I've analyzed your equipment file "${req.file.originalname}" and successfully added:
+- ${equipmentData.ahus.length} Air Handling Units to the AHU tab
+- ${equipmentData.pumps.length} Pumps to the Pumps tab  
+- ${equipmentData.coolingSystems.length} Cooling Systems to the Cooling tab
+- ${equipmentData.heatingSystems.length} Heating Systems to the Heating tab
+
+${equipmentData.errors && equipmentData.errors.length > 0 ? `\n⚠️ Warnings:\n${equipmentData.errors.join('\n')}` : ''}
+
+You can now view and manage this equipment in the respective tabs. ${message ? `\n\nRegarding your message: "${message}"` : ''}`;
+
+          res.json({
+            answer: summary,
+            citations: [],
+            hasContext: true,
+            equipmentAdded: {
+              ahus: equipmentData.ahus.length,
+              pumps: equipmentData.pumps.length,
+              coolingSystems: equipmentData.coolingSystems.length,
+              heatingSystems: equipmentData.heatingSystems.length,
+              total: equipmentData.ahus.length + equipmentData.pumps.length + equipmentData.coolingSystems.length + equipmentData.heatingSystems.length
+            },
+            dataSource: 'ai_equipment_analysis'
+          });
+
+        } else if (analysisText) {
+          // For text analysis without structured equipment data
+          res.json({
+            answer: `I've analyzed your file "${req.file.originalname}":\n\n${analysisText}\n\n${message ? `\nRegarding your message: "${message}"` : ''}`,
+            citations: [],
+            hasContext: true,
+            dataSource: 'ai_file_analysis'
+          });
+        } else {
+          res.json({
+            answer: `I received your file "${req.file.originalname}" but couldn't extract equipment information from it. ${equipmentData?.errors ? `\n\nErrors encountered:\n${equipmentData.errors.join('\n')}` : 'The file format may not be supported for equipment extraction.'}\n\n${message ? `Regarding your message: "${message}"` : ''}`,
+            citations: [],
+            hasContext: false,
+            dataSource: 'file_upload_error'
+          });
+        }
+
+      } catch (parseError) {
+        console.error('Error processing uploaded file:', parseError);
+        // Clean up temporary file
+        try {
+          const fs = require('fs');
+          fs.unlinkSync(req.file.path);
+        } catch (cleanupError) {
+          console.error('Error cleaning up temp file:', cleanupError);
+        }
+        res.json({
+          answer: `I received your file "${req.file.originalname}" but encountered an error while processing it: ${(parseError as Error).message}\n\n${message ? `Regarding your message: "${message}"` : ''}`,
+          citations: [],
+          hasContext: false,
+          dataSource: 'file_processing_error'
+        });
+      }
+      
+    } catch (error) {
+      console.error("Error in chat upload endpoint:", error);
+      // Clean up temporary file if it exists
+      try {
+        if (req.file?.path) {
+          const fs = require('fs');
+          fs.unlinkSync(req.file.path);
+        }
+      } catch (cleanupError) {
+        console.error('Error cleaning up temp file:', cleanupError);
+      }
+      res.status(500).json({ 
+        message: "Failed to process file upload",
+        error: (error as Error).message 
+      });
+    }
+  });
+
   // Get chat context stats for a building
   app.get("/api/buildings/:buildingId/chat/stats", async (req: Request, res: Response) => {
     try {
@@ -2286,4 +2412,308 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
 
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Helper function to parse Excel/CSV files for equipment data
+async function parseExcelFile(filePath: string, filename: string) {
+  const equipment = {
+    ahus: [] as any[],
+    pumps: [] as any[],
+    coolingSystems: [] as any[],
+    heatingSystems: [] as any[],
+    errors: [] as string[]
+  };
+
+  const equipmentForClassification: { text: string, equipmentData: any }[] = [];
+
+  try {
+    if (filename.toLowerCase().endsWith('.csv')) {
+      // Handle CSV files
+      const fs = require('fs');
+      const fileContent = fs.readFileSync(filePath, 'utf-8');
+      const lines = fileContent.trim().split('\n');
+      
+      if (lines.length < 2) {
+        equipment.errors.push('CSV file must have at least a header row and one data row');
+        return equipment;
+      }
+
+      const headers = lines[0].split(',').map((h: string) => h.trim().toLowerCase().replace(/"/g, ''));
+      
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map((v: string) => v.trim().replace(/"/g, ''));
+        if (values.length !== headers.length) continue;
+        
+        const rowData: any = {};
+        headers.forEach((header: string, index: number) => {
+          rowData[header] = values[index];
+        });
+        
+        const commonFields = {
+          ahuId: rowData['equipment id'] || rowData['id'] || `EQUIP-${i}`,
+          equipmentId: rowData['equipment id'] || rowData['id'] || `EQUIP-${i}`,
+          location: rowData['location'] || 'Unknown',
+          manufacturer: rowData['manufacturer'] || 'Unknown',
+          model: rowData['model'] || 'Unknown',
+          yearInstalled: parseInt(rowData['year']) || new Date().getFullYear(),
+          condition: rowData['condition'] || 'Unknown',
+          description: rowData['description'] || rowData['type'] || '',
+          capacity: null,
+          capacityUnit: null
+        };
+        
+        const fullText = `${rowData['type'] || ''} ${rowData['description'] || ''} ${rowData['component description'] || ''}`.trim();
+        if (fullText) {
+          equipmentForClassification.push({ 
+            text: fullText, 
+            equipmentData: commonFields 
+          });
+        }
+      }
+    } else {
+      // Handle Excel files
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.readFile(filePath);
+      
+      workbook.eachSheet((worksheet, sheetId) => {
+        let headers: string[] = [];
+        let headerRow = 1;
+        
+        // Find header row
+        for (let rowNum = 1; rowNum <= Math.min(10, worksheet.rowCount); rowNum++) {
+          const row = worksheet.getRow(rowNum);
+          const cellValues = row.values as any[];
+          const rowText = cellValues.join(' ').toLowerCase();
+          
+          if (rowText.includes('equipment') || rowText.includes('description') || 
+              rowText.includes('type') || rowText.includes('model') ||
+              rowText.includes('manufacturer') || rowText.includes('location')) {
+            headerRow = rowNum;
+            headers = cellValues.slice(1).map(cell => 
+              cell ? String(cell).trim().toLowerCase() : ''
+            );
+            break;
+          }
+        }
+        
+        if (headers.length === 0) {
+          equipment.errors.push(`No header row found in sheet: ${worksheet.name}`);
+          return;
+        }
+        
+        // Process data rows
+        for (let rowNum = headerRow + 1; rowNum <= worksheet.rowCount; rowNum++) {
+          const row = worksheet.getRow(rowNum);
+          const cellValues = row.values as any[];
+          
+          if (!cellValues || cellValues.length < 2) continue;
+          
+          const rowData: any = {};
+          headers.forEach((header, index) => {
+            const cellValue = cellValues[index + 1];
+            if (cellValue !== null && cellValue !== undefined) {
+              rowData[header] = String(cellValue).trim();
+            }
+          });
+          
+          const hasData = Object.values(rowData).some(value => 
+            value && String(value).trim().length > 0
+          );
+          if (!hasData) continue;
+          
+          const componentDesc = (rowData['component description'] || rowData.description || rowData.type || rowData.equipment || '');
+          const attributes = (rowData.attributes || rowData['equipment type'] || rowData.type || '');
+          const capacity = (rowData.capacity || '');
+          const fullText = `${componentDesc} ${attributes} ${capacity}`.trim();
+          
+          const commonFields = {
+            ahuId: rowData.id || `EQ-${Date.now()}-${rowNum}`,
+            equipmentId: rowData.id || `EQ-${Date.now()}-${rowNum}`,
+            description: rowData['component description'] || rowData.description || 'Unknown',
+            manufacturer: rowData.manufacturer || 'Unknown',
+            model: rowData.model || 'Unknown',
+            location: rowData['location detail'] || rowData.location || 'Unknown',
+            condition: 'Good',
+            yearInstalled: rowData['dataplate yr'] ? parseInt(String(rowData['dataplate yr'])) : new Date().getFullYear(),
+            capacity: null,
+            capacityUnit: null
+          };
+          
+          if (fullText.trim() && fullText.length > 5) {
+            equipmentForClassification.push({
+              text: fullText,
+              equipmentData: commonFields
+            });
+          }
+        }
+      });
+    }
+
+    // AI-powered equipment classification
+    if (equipmentForClassification.length > 0) {
+      try {
+        const aiClassifier = new AIEquipmentClassifier();
+        const equipmentTexts = equipmentForClassification.map(item => item.text);
+        
+        const classifications = await aiClassifier.classifyBulkEquipment(equipmentTexts);
+        
+        for (let i = 0; i < classifications.length && i < equipmentForClassification.length; i++) {
+          const classification = classifications[i];
+          const equipmentData = equipmentForClassification[i].equipmentData;
+          
+          // Enforce business rules
+          const originalText = equipmentForClassification[i].text.toLowerCase();
+          let finalType = classification.type;
+          
+          if (originalText.includes('exhaust fan') || originalText.includes('ac unit') || 
+              originalText.includes('air conditioner') || originalText.includes('rooftop unit')) {
+            finalType = 'ahu';
+          }
+          
+          const enhancedData = { ...equipmentData };
+          
+          switch (finalType) {
+            case 'ahu':
+              equipment.ahus.push(enhancedData);
+              break;
+            case 'pump':
+              equipment.pumps.push(enhancedData);
+              break;
+            case 'cooling':
+              equipment.coolingSystems.push(enhancedData);
+              break;
+            case 'heating':
+              equipment.heatingSystems.push(enhancedData);
+              break;
+            default:
+              equipment.ahus.push(enhancedData);
+              break;
+          }
+        }
+      } catch (aiError) {
+        console.error('AI classification failed:', aiError);
+        equipment.errors.push(`AI classification failed: ${aiError instanceof Error ? aiError.message : 'Unknown AI error'}`);
+        
+        // Fallback classification
+        equipmentForClassification.forEach(item => {
+          const text = item.text.toLowerCase();
+          if (text.includes('fan') || text.includes('air') || text.includes('ac')) {
+            equipment.ahus.push(item.equipmentData);
+          } else if (text.includes('pump')) {
+            equipment.pumps.push(item.equipmentData);
+          } else if (text.includes('cool') || text.includes('chiller')) {
+            equipment.coolingSystems.push(item.equipmentData);
+          } else if (text.includes('heat') || text.includes('boiler')) {
+            equipment.heatingSystems.push(item.equipmentData);
+          } else {
+            equipment.ahus.push(item.equipmentData);
+          }
+        });
+      }
+    }
+
+  } catch (error) {
+    equipment.errors.push(`File parsing error: ${(error as Error).message}`);
+  }
+
+  return equipment;
+}
+
+// Helper function to analyze equipment files with Grok AI
+async function analyzeEquipmentFile(fileContent: string, filename: string): Promise<string> {
+  try {
+    const grok = new OpenAI({
+      baseURL: "https://api.x.ai/v1",
+      apiKey: process.env.XAI_API_KEY,
+    });
+
+    const prompt = `Analyze this equipment file content and extract any HVAC equipment information:
+
+File: ${filename}
+Content:
+${fileContent.substring(0, 8000)} ${fileContent.length > 8000 ? '...(truncated)' : ''}
+
+Please identify:
+1. Any HVAC equipment mentioned (AHUs, fans, pumps, chillers, boilers, etc.)
+2. Equipment specifications (capacity, manufacturer, model, location)
+3. Operating conditions or maintenance requirements
+4. Energy consumption or performance data
+
+Provide a detailed summary of the equipment found and any important information that would be useful for building management.`;
+
+    const response = await grok.chat.completions.create({
+      model: "grok-2-1212",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert HVAC equipment analyst. Analyze file contents and extract relevant building equipment information."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      temperature: 0.3
+    });
+
+    return response.choices[0].message.content || "No equipment information could be extracted from this file.";
+
+  } catch (error) {
+    console.error('Error analyzing equipment file with Grok:', error);
+    return `Error analyzing file: ${(error as Error).message}`;
+  }
+}
+
+// Helper function to add equipment data to building
+async function addEquipmentToBuilding(buildingId: number, equipmentData: any) {
+  // Add AHUs
+  for (const ahu of equipmentData.ahus) {
+    try {
+      await storage.createAhu({
+        buildingId,
+        ...ahu
+      });
+    } catch (error) {
+      console.error('Error adding AHU:', error);
+    }
+  }
+
+  // Add Pumps
+  for (const pump of equipmentData.pumps) {
+    try {
+      await storage.createPump({
+        buildingId,
+        ...pump,
+        pumpId: pump.equipmentId || pump.ahuId
+      });
+    } catch (error) {
+      console.error('Error adding pump:', error);
+    }
+  }
+
+  // Add Cooling Systems
+  for (const cooling of equipmentData.coolingSystems) {
+    try {
+      await storage.createCoolingSystem({
+        buildingId,
+        ...cooling,
+        coolingSystemId: cooling.equipmentId || cooling.ahuId
+      });
+    } catch (error) {
+      console.error('Error adding cooling system:', error);
+    }
+  }
+
+  // Add Heating Systems
+  for (const heating of equipmentData.heatingSystems) {
+    try {
+      await storage.createHeatingSystem({
+        buildingId,
+        ...heating,
+        heatingSystemId: heating.equipmentId || heating.ahuId
+      });
+    } catch (error) {
+      console.error('Error adding heating system:', error);
+    }
+  }
 }

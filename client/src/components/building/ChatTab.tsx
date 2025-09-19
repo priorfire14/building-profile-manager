@@ -8,9 +8,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send, RotateCcw, Lock, FileText, Bot, User, Cpu, Database } from "lucide-react";
+import { Send, RotateCcw, Lock, FileText, Bot, User, Cpu, Database, Paperclip, Upload, X } from "lucide-react";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -30,6 +29,14 @@ interface ChatResponse {
   citations: Citation[];
   hasContext: boolean;
   chunksFound?: number;
+  equipmentAdded?: {
+    ahus: number;
+    pumps: number;
+    coolingSystems: number;
+    heatingSystems: number;
+    total: number;
+  };
+  dataSource?: string;
 }
 
 interface ChatTabProps {
@@ -42,7 +49,10 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [useLocalChat, setUseLocalChat] = useState(true); // Default to local chat
+  const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const [showFileUpload, setShowFileUpload] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -99,6 +109,64 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
     },
   });
 
+  // File upload chat mutation
+  const fileUploadMutation = useMutation({
+    mutationFn: async ({ file, message }: { file: File; message: string }): Promise<ChatResponse> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (message.trim()) {
+        formData.append('message', message);
+      }
+
+      const response = await fetch(`/api/buildings/${buildingId}/chat/upload`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to upload file");
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const assistantMessage: ChatMessage = {
+        role: "assistant",
+        content: data.answer,
+        timestamp: new Date(),
+        citations: data.citations,
+      };
+      setMessages(prev => [...prev, assistantMessage]);
+      setInputMessage("");
+      setAttachedFile(null);
+      setShowFileUpload(false);
+      
+      // Invalidate equipment queries to refresh tabs if equipment was added
+      if (data.equipmentAdded && data.equipmentAdded.total > 0) {
+        queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/ahus`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/pumps`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/cooling-systems`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/buildings/${buildingId}/heating-systems`] });
+        
+        toast({
+          title: "Equipment Added",
+          description: `Successfully added ${data.equipmentAdded.total} equipment items to the building.`,
+        });
+      }
+    },
+    onError: (error) => {
+      toast({
+        title: "Upload Error",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setIsLoading(false);
+    },
+  });
+
   // Reindex mutation
   const reindexMutation = useMutation({
     mutationFn: async () => {
@@ -130,8 +198,23 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
   });
 
   const handleSendMessage = () => {
-    if (!inputMessage.trim() || isLoading) return;
+    if ((!inputMessage.trim() && !attachedFile) || isLoading) return;
 
+    // Handle file upload with message
+    if (attachedFile) {
+      const userMessage: ChatMessage = {
+        role: "user",
+        content: `📎 ${attachedFile.name}${inputMessage.trim() ? `\n\n${inputMessage}` : ''}`,
+        timestamp: new Date(),
+      };
+
+      setMessages(prev => [...prev, userMessage]);
+      setIsLoading(true);
+      fileUploadMutation.mutate({ file: attachedFile, message: inputMessage });
+      return;
+    }
+
+    // Handle regular text message
     const userMessage: ChatMessage = {
       role: "user",
       content: inputMessage,
@@ -141,6 +224,31 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
     setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
     chatMutation.mutate(inputMessage);
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // Check file size (50MB limit)
+      if (file.size > 50 * 1024 * 1024) {
+        toast({
+          title: "File Too Large",
+          description: "Please select a file smaller than 50MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setAttachedFile(file);
+      setShowFileUpload(false);
+    }
+  };
+
+  const removeAttachedFile = () => {
+    setAttachedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -317,23 +425,73 @@ export function ChatTab({ buildingId, buildingName }: ChatTabProps) {
         <Separator />
 
         {/* Input Area */}
-        <div className="p-4">
+        <div className="p-4 space-y-3">
+          {/* File attachment display */}
+          {attachedFile && (
+            <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <FileText className="h-4 w-4 text-blue-600 flex-shrink-0" />
+              <span className="text-sm text-blue-800 flex-1 truncate">{attachedFile.name}</span>
+              <span className="text-xs text-blue-600">
+                {(attachedFile.size / (1024 * 1024)).toFixed(1)} MB
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={removeAttachedFile}
+                className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800 hover:bg-blue-100"
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+
           <div className="flex gap-2">
+            {/* File attachment button */}
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+                className="flex-shrink-0"
+              >
+                <Paperclip className="h-4 w-4" />
+              </Button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileSelect}
+                accept=".pdf,.xlsx,.xls,.csv,.txt,.doc,.docx"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                data-testid="file-input-chat"
+              />
+            </div>
+
             <Input
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Ask about building systems, equipment, or documents..."
+              placeholder={attachedFile 
+                ? "Add a message about this equipment file (optional)..." 
+                : "Ask about building systems, equipment, or upload equipment files..."}
               disabled={isLoading}
               className="flex-1"
+              data-testid="input-message-chat"
             />
+            
             <Button
               onClick={handleSendMessage}
-              disabled={isLoading || !inputMessage.trim()}
+              disabled={isLoading || (!inputMessage.trim() && !attachedFile)}
               size="sm"
+              data-testid="button-send-chat"
             >
-              <Send className="h-4 w-4" />
+              {attachedFile ? <Upload className="h-4 w-4" /> : <Send className="h-4 w-4" />}
             </Button>
+          </div>
+
+          {/* File upload help text */}
+          <div className="text-xs text-gray-500">
+            💡 Upload equipment files (PDF, Excel, CSV) to automatically extract and add equipment to your building tabs.
           </div>
         </div>
       </CardContent>
