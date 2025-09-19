@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "fs";
 import { join } from "path";
 import { DatabaseStorage } from "./storage";
 
@@ -47,23 +47,9 @@ function validateRequest<T>(schema: z.ZodSchema<T>, body: unknown): T {
   return result.data;
 }
 
-// Configure multer for file uploads - use disk storage temporarily then read to buffer
-const uploadStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = join(process.cwd(), 'uploads');
-    if (!existsSync(uploadDir)) {
-      mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const extension = file.originalname.split('.').pop();
-    cb(null, `upload-${Date.now()}-${file.originalname}`);
-  }
-});
-
+// Configure multer for file uploads - use memory storage
 const upload = multer({ 
-  storage: uploadStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024 }
 });
 
@@ -1366,7 +1352,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
 
   // Equipment Excel parsing endpoint
   const excelUpload = multer({ 
-    storage: uploadStorage,
+    storage: multer.memoryStorage(),
     limits: { fileSize: 50 * 1024 * 1024 }
   });
   
@@ -1377,7 +1363,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         originalname: req.file.originalname,
         mimetype: req.file.mimetype,
         size: req.file.size,
-        path: req.file.path
+        hasBuffer: !!req.file.buffer
       } : null,
       bodyKeys: Object.keys(req.body || {}),
       headers: req.headers['content-type']
@@ -1388,7 +1374,6 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         return res.status(400).json({ message: "No Excel file uploaded" });
       }
 
-        const filePath = req.file.path;
         const fileName = req.file.originalname.toLowerCase();
         console.log(`Processing file: ${req.file.originalname}`);
         
@@ -1407,13 +1392,11 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
           // Handle CSV files differently
           if (fileName.endsWith('.csv')) {
             console.log('Processing CSV file');
-            const fs = await import('fs/promises');
-            const csvContent = await fs.readFile(filePath, 'utf-8');
+            const csvContent = req.file.buffer.toString('utf-8');
             const lines = csvContent.split('\n').filter(line => line.trim());
             
             if (lines.length < 2) {
               equipment.errors.push('CSV file must have at least a header row and one data row');
-              unlinkSync(filePath);
               return res.json(equipment);
             }
             
@@ -1460,7 +1443,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
             // Handle Excel files
             console.log('Processing Excel file');
             const workbook = new ExcelJS.Workbook();
-            await workbook.xlsx.readFile(filePath);
+            await workbook.xlsx.load(req.file.buffer);
           
 
 
@@ -1683,7 +1666,7 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
             heatingSystems: [],
             errors: [`Excel parsing error: ${(parseError as Error).message}`]
           };
-          unlinkSync(filePath);
+          // No cleanup needed for memory storage
           res.status(500).json(equipment);
         }
         
@@ -2000,6 +1983,17 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
       }
 
       const { message } = req.body;
+      
+      console.log('Upload request received:', {
+        hasFile: !!req.file,
+        message,
+        fileInfo: req.file ? {
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
+          size: req.file.size,
+          hasBuffer: !!req.file.buffer
+        } : null
+      });
 
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -2013,16 +2007,23 @@ Chiller-1 2016   Basement          Trane 200 Ton Centrifugal Chiller            
         if (req.file.mimetype === 'application/pdf') {
           // Use PDF parser with AI classification
           const parser = new PDFEquipmentParser();
-          const fileBuffer = readFileSync(req.file.path);
-          equipmentData = await parser.parseBulkEquipment([fileBuffer.toString('utf8')], req.file.originalname);
+          equipmentData = await parser.parsePDF(req.file.buffer);
         } else if (req.file.mimetype.includes('excel') || req.file.mimetype.includes('csv') || 
                    req.file.originalname.toLowerCase().endsWith('.xlsx') ||
                    req.file.originalname.toLowerCase().endsWith('.csv')) {
-          // Handle Excel/CSV files using existing parsing logic
-          equipmentData = await parseExcelFile(req.file.path, req.file.originalname);
+          // Handle Excel/CSV files - write buffer to temp file for parsing
+          const tempPath = join(process.cwd(), 'uploads', `temp-${Date.now()}-${req.file.originalname}`);
+          writeFileSync(tempPath, req.file.buffer);
+          equipmentData = await parseExcelFile(tempPath, req.file.originalname);
+          // Clean up temp file
+          try {
+            unlinkSync(tempPath);
+          } catch (e) {
+            console.error('Error cleaning up temp file:', e);
+          }
         } else {
           // For other file types, use Grok to analyze the content
-          const fileContent = readFileSync(req.file.path, 'utf8');
+          const fileContent = req.file.buffer.toString('utf8');
           analysisText = await analyzeEquipmentFile(fileContent, req.file.originalname);
         }
 
@@ -2075,12 +2076,7 @@ You can now view and manage this equipment in the respective tabs. ${message ? `
 
       } catch (parseError) {
         console.error('Error processing uploaded file:', parseError);
-        // Clean up temporary file
-        try {
-          unlinkSync(req.file.path);
-        } catch (cleanupError) {
-          console.error('Error cleaning up temp file:', cleanupError);
-        }
+        // No cleanup needed for memory storage
         res.json({
           answer: `I received your file "${req.file.originalname}" but encountered an error while processing it: ${(parseError as Error).message}\n\n${message ? `Regarding your message: "${message}"` : ''}`,
           citations: [],
@@ -2091,14 +2087,7 @@ You can now view and manage this equipment in the respective tabs. ${message ? `
       
     } catch (error) {
       console.error("Error in chat upload endpoint:", error);
-      // Clean up temporary file if it exists
-      try {
-        if (req.file?.path) {
-          unlinkSync(req.file.path);
-        }
-      } catch (cleanupError) {
-        console.error('Error cleaning up temp file:', cleanupError);
-      }
+      // No cleanup needed for memory storage
       res.status(500).json({ 
         message: "Failed to process file upload",
         error: (error as Error).message 
