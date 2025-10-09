@@ -27,6 +27,7 @@ import {
   insertUserSchema,
   insertDocumentAttachmentSchema,
   insertBmsAnalysisSchema,
+  insertAhuFloorPlanSchema,
   equipmentTypes
 } from "@shared/schema";
 import { generateEmbedding, chatWithGrok, extractCitations } from "./llm/grok";
@@ -178,6 +179,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const success = await storage.deleteAhu(id);
     if (!success) {
       return res.status(404).json({ message: "AHU not found" });
+    }
+    
+    res.status(204).end();
+  });
+
+  // AHU Floor Plan routes
+  app.get("/api/ahus/:ahuId/floor-plans", async (req: Request, res: Response) => {
+    const ahuId = parseInt(req.params.ahuId);
+    if (isNaN(ahuId)) {
+      return res.status(400).json({ message: "Invalid AHU ID" });
+    }
+    
+    const floorPlans = await storage.getFloorPlansByAhuId(ahuId);
+    res.json(floorPlans);
+  });
+
+  app.post("/api/ahus/:ahuId/floor-plans", async (req: Request, res: Response) => {
+    const ahuId = parseInt(req.params.ahuId);
+    if (isNaN(ahuId)) {
+      return res.status(400).json({ message: "Invalid AHU ID" });
+    }
+
+    try {
+      const data = validateRequest(insertAhuFloorPlanSchema, {
+        ...req.body,
+        ahuId
+      });
+      const floorPlan = await storage.createFloorPlan(data);
+      res.status(201).json(floorPlan);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.patch("/api/ahus/floor-plans/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid floor plan ID" });
+    }
+    
+    try {
+      const floorPlan = await storage.updateFloorPlan(id, req.body);
+      if (!floorPlan) {
+        return res.status(404).json({ message: "Floor plan not found" });
+      }
+      
+      res.json(floorPlan);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+    }
+  });
+
+  app.delete("/api/ahus/floor-plans/:id", async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: "Invalid floor plan ID" });
+    }
+    
+    const success = await storage.deleteFloorPlan(id);
+    if (!success) {
+      return res.status(404).json({ message: "Floor plan not found" });
     }
     
     res.status(204).end();

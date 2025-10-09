@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit, Trash2, Brain, Calendar, CheckCircle, AlertCircle, XCircle, Clock } from "lucide-react";
+import { Plus, Eye, Edit, Trash2, Brain, Calendar, CheckCircle, AlertCircle, XCircle, Clock, Upload, X as XIcon, Image as ImageIcon } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { AirHandlingUnit, BmsAnalysis } from "@shared/schema";
+import { Input } from "@/components/ui/input";
+import { AirHandlingUnit, BmsAnalysis, Building, AhuFloorPlan } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import AhuForm from "@/components/forms/AhuForm";
 
@@ -176,6 +178,11 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
   
   const { data: ahus, isLoading } = useQuery<AirHandlingUnit[]>({
     queryKey: [`/api/buildings/${buildingId}/ahus`],
+    enabled: buildingId > 0
+  });
+
+  const { data: building } = useQuery<Building>({
+    queryKey: [`/api/buildings/${buildingId}`],
     enabled: buildingId > 0
   });
   
@@ -507,9 +514,9 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
         </DialogContent>
       </Dialog>
       
-      {/* View AHU Details Dialog */}
+      {/* View AHU Details Dialog with Tabs */}
       <Dialog open={!!selectedAhu} onOpenChange={() => setSelectedAhu(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{selectedAhu?.ahuId} Details</DialogTitle>
             <DialogDescription>
@@ -517,147 +524,160 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
             </DialogDescription>
           </DialogHeader>
           {selectedAhu && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">AHU ID</h3>
-                <p className="text-neutral-900">{selectedAhu.ahuId}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Manufacturer</h3>
-                <p className="text-neutral-900">{selectedAhu.manufacturer || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Model</h3>
-                <p className="text-neutral-900">{selectedAhu.model || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Location</h3>
-                <p className="text-neutral-900">{selectedAhu.location || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Supply Fan HP</h3>
-                <p className="text-neutral-900">{selectedAhu.supplyFanHp || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Return Fan HP</h3>
-                <p className="text-neutral-900">{selectedAhu.returnFanHp || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Design CFM</h3>
-                <p className="text-neutral-900">{selectedAhu.designCfm || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Actual CFM</h3>
-                <p className="text-neutral-900">{selectedAhu.actualCfm || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Heating Coil Type</h3>
-                <p className="text-neutral-900">{selectedAhu.heatingCoilType || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Cooling Coil Type</h3>
-                <p className="text-neutral-900">{selectedAhu.coolingCoilType || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Coil Capacity</h3>
-                <p className="text-neutral-900">{selectedAhu.coilCapacity || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Filter Type</h3>
-                <p className="text-neutral-900">{selectedAhu.filterType || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Fan Type</h3>
-                <p className="text-neutral-900">{selectedAhu.fanType || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Fan Control</h3>
-                <p className="text-neutral-900">{selectedAhu.fanControl || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">System Type</h3>
-                <p className="text-neutral-900">{selectedAhu.systemType || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Economizer</h3>
-                <p className="text-neutral-900">{selectedAhu.economizer ? 'Yes' : 'No'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Mixed Air Dampers</h3>
-                <p className="text-neutral-900">{selectedAhu.mixedAirDampers ? 'Yes' : 'No'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Control Sequence</h3>
-                <p className="text-neutral-900">{selectedAhu.controlSequence || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Temperature Setpoint</h3>
-                <p className="text-neutral-900">{selectedAhu.temperatureSetpoint || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Humidity Setpoint</h3>
-                <p className="text-neutral-900">{selectedAhu.humiditySetpoint || 'N/A'}</p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-neutral-500">Areas Served</h3>
-                <p className="text-neutral-900">{selectedAhu.areasServed || 'N/A'}</p>
-              </div>
+            <Tabs defaultValue="details" className="mt-4">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="details">Equipment Details</TabsTrigger>
+                <TabsTrigger value="floorplans">Floor Plans</TabsTrigger>
+              </TabsList>
               
-              {/* Schedule Details in View Dialog */}
-              {(selectedAhu.operatingSchedule || selectedAhu.maintenanceSchedule || selectedAhu.equipmentSchedule) && (
-                <div className="col-span-2 border-t border-neutral-200 pt-4 mt-4">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Calendar className="h-5 w-5 text-blue-500" />
-                    <h3 className="text-sm font-medium text-neutral-900">Schedule Information</h3>
+              <TabsContent value="details" className="mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">AHU ID</h3>
+                    <p className="text-neutral-900">{selectedAhu.ahuId}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Manufacturer</h3>
+                    <p className="text-neutral-900">{selectedAhu.manufacturer || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Model</h3>
+                    <p className="text-neutral-900">{selectedAhu.model || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Location</h3>
+                    <p className="text-neutral-900">{selectedAhu.location || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Supply Fan HP</h3>
+                    <p className="text-neutral-900">{selectedAhu.supplyFanHp || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Return Fan HP</h3>
+                    <p className="text-neutral-900">{selectedAhu.returnFanHp || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Design CFM</h3>
+                    <p className="text-neutral-900">{selectedAhu.designCfm || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Actual CFM</h3>
+                    <p className="text-neutral-900">{selectedAhu.actualCfm || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Heating Coil Type</h3>
+                    <p className="text-neutral-900">{selectedAhu.heatingCoilType || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Cooling Coil Type</h3>
+                    <p className="text-neutral-900">{selectedAhu.coolingCoilType || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Coil Capacity</h3>
+                    <p className="text-neutral-900">{selectedAhu.coilCapacity || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Filter Type</h3>
+                    <p className="text-neutral-900">{selectedAhu.filterType || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Fan Type</h3>
+                    <p className="text-neutral-900">{selectedAhu.fanType || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Fan Control</h3>
+                    <p className="text-neutral-900">{selectedAhu.fanControl || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">System Type</h3>
+                    <p className="text-neutral-900">{selectedAhu.systemType || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Economizer</h3>
+                    <p className="text-neutral-900">{selectedAhu.economizer ? 'Yes' : 'No'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Mixed Air Dampers</h3>
+                    <p className="text-neutral-900">{selectedAhu.mixedAirDampers ? 'Yes' : 'No'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Control Sequence</h3>
+                    <p className="text-neutral-900">{selectedAhu.controlSequence || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Temperature Setpoint</h3>
+                    <p className="text-neutral-900">{selectedAhu.temperatureSetpoint || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Humidity Setpoint</h3>
+                    <p className="text-neutral-900">{selectedAhu.humiditySetpoint || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-neutral-500">Areas Served</h3>
+                    <p className="text-neutral-900">{selectedAhu.areasServed || 'N/A'}</p>
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {selectedAhu.operatingSchedule && (
-                      <div className="bg-blue-50 rounded-lg p-4">
-                        <h4 className="text-sm font-medium text-blue-800 mb-2">Operating Schedule</h4>
-                        <p className="text-sm text-blue-700 whitespace-pre-wrap">
-                          {typeof selectedAhu.operatingSchedule === 'string' 
-                            ? selectedAhu.operatingSchedule 
-                            : JSON.stringify(selectedAhu.operatingSchedule, null, 2)
-                          }
-                        </p>
+                  {/* Schedule Details in View Dialog */}
+                  {(selectedAhu.operatingSchedule || selectedAhu.maintenanceSchedule || selectedAhu.equipmentSchedule) && (
+                    <div className="col-span-2 border-t border-neutral-200 pt-4 mt-4">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Calendar className="h-5 w-5 text-blue-500" />
+                        <h3 className="text-sm font-medium text-neutral-900">Schedule Information</h3>
                       </div>
-                    )}
-                    
-                    {selectedAhu.maintenanceSchedule && (
-                      <div className="bg-green-50 rounded-lg p-4">
-                        <h4 className="text-sm font-medium text-green-800 mb-2">Maintenance Schedule</h4>
-                        <p className="text-sm text-green-700 whitespace-pre-wrap">
-                          {typeof selectedAhu.maintenanceSchedule === 'string' 
-                            ? selectedAhu.maintenanceSchedule 
-                            : JSON.stringify(selectedAhu.maintenanceSchedule, null, 2)
-                          }
-                        </p>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {selectedAhu.operatingSchedule && (
+                          <div className="bg-blue-50 rounded-lg p-4">
+                            <h4 className="text-sm font-medium text-blue-800 mb-2">Operating Schedule</h4>
+                            <p className="text-sm text-blue-700 whitespace-pre-wrap">
+                              {typeof selectedAhu.operatingSchedule === 'string' 
+                                ? selectedAhu.operatingSchedule 
+                                : JSON.stringify(selectedAhu.operatingSchedule, null, 2)
+                              }
+                            </p>
+                          </div>
+                        )}
+                        
+                        {selectedAhu.maintenanceSchedule && (
+                          <div className="bg-green-50 rounded-lg p-4">
+                            <h4 className="text-sm font-medium text-green-800 mb-2">Maintenance Schedule</h4>
+                            <p className="text-sm text-green-700 whitespace-pre-wrap">
+                              {typeof selectedAhu.maintenanceSchedule === 'string' 
+                                ? selectedAhu.maintenanceSchedule 
+                                : JSON.stringify(selectedAhu.maintenanceSchedule, null, 2)
+                              }
+                            </p>
+                          </div>
+                        )}
+                        
+                        {selectedAhu.equipmentSchedule && (
+                          <div className="bg-yellow-50 rounded-lg p-4">
+                            <h4 className="text-sm font-medium text-yellow-800 mb-2">Equipment Schedule</h4>
+                            <p className="text-sm text-yellow-700 whitespace-pre-wrap">
+                              {typeof selectedAhu.equipmentSchedule === 'string' 
+                                ? selectedAhu.equipmentSchedule 
+                                : JSON.stringify(selectedAhu.equipmentSchedule, null, 2)
+                              }
+                            </p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    
-                    {selectedAhu.equipmentSchedule && (
-                      <div className="bg-yellow-50 rounded-lg p-4">
-                        <h4 className="text-sm font-medium text-yellow-800 mb-2">Equipment Schedule</h4>
-                        <p className="text-sm text-yellow-700 whitespace-pre-wrap">
-                          {typeof selectedAhu.equipmentSchedule === 'string' 
-                            ? selectedAhu.equipmentSchedule 
-                            : JSON.stringify(selectedAhu.equipmentSchedule, null, 2)
-                          }
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                  
+                  {selectedAhu.image && (
+                    <div className="col-span-2 mt-4">
+                      <h3 className="text-sm font-medium text-neutral-500 mb-2">Unit Image</h3>
+                      <img className="max-h-64 rounded" src={selectedAhu.image} alt={`${selectedAhu.ahuId} Image`} />
+                    </div>
+                  )}
                 </div>
-              )}
+              </TabsContent>
               
-              {selectedAhu.image && (
-                <div className="col-span-2 mt-4">
-                  <h3 className="text-sm font-medium text-neutral-500 mb-2">Unit Image</h3>
-                  <img className="max-h-64 rounded" src={selectedAhu.image} alt={`${selectedAhu.ahuId} Image`} />
-                </div>
-              )}
-            </div>
+              <TabsContent value="floorplans" className="mt-4">
+                <FloorPlansTab ahuId={selectedAhu.id} buildingFloors={building?.floors || 1} />
+              </TabsContent>
+            </Tabs>
           )}
           <div className="flex justify-end mt-4">
             <Button variant="outline" onClick={() => setSelectedAhu(null)}>
@@ -865,6 +885,129 @@ const ScheduleManagementForm = ({ ahu, onSave, isSubmitting }: ScheduleManagemen
         >
           {isSubmitting ? 'Saving...' : 'Save Schedules'}
         </Button>
+      </div>
+    </div>
+  );
+};
+
+// Floor Plans Tab Component
+interface FloorPlansTabProps {
+  ahuId: number;
+  buildingFloors: number;
+}
+
+const FloorPlansTab = ({ ahuId, buildingFloors }: FloorPlansTabProps) => {
+  const queryClient = useQueryClient();
+  
+  const { data: floorPlans, isLoading } = useQuery<AhuFloorPlan[]>({
+    queryKey: [`/api/ahus/${ahuId}/floor-plans`],
+    enabled: ahuId > 0
+  });
+
+  const createFloorPlanMutation = useMutation({
+    mutationFn: (data: { floorNumber: number; imageUrl: string; description?: string }) => {
+      return apiRequest("POST", `/api/ahus/${ahuId}/floor-plans`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/ahus/${ahuId}/floor-plans`] });
+    }
+  });
+
+  const deleteFloorPlanMutation = useMutation({
+    mutationFn: (id: number) => {
+      return apiRequest("DELETE", `/api/ahus/floor-plans/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/ahus/${ahuId}/floor-plans`] });
+    }
+  });
+
+  const handleImageUpload = async (floorNumber: number, file: File) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64String = reader.result as string;
+      createFloorPlanMutation.mutate({
+        floorNumber,
+        imageUrl: base64String,
+        description: `Floor ${floorNumber} plan`
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const floors = Array.from({ length: buildingFloors }, (_, i) => i + 1);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-neutral-600">
+        Upload floor plan images for each floor. Building has {buildingFloors} floor{buildingFloors > 1 ? 's' : ''}.
+      </p>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {floors.map((floorNumber) => {
+          const existingPlan = floorPlans?.find(fp => fp.floorNumber === floorNumber);
+          
+          return (
+            <div key={floorNumber} className="border border-neutral-200 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-medium text-neutral-900">
+                  Floor {floorNumber}
+                </h4>
+                {existingPlan && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-red-500 hover:text-red-700"
+                    onClick={() => deleteFloorPlanMutation.mutate(existingPlan.id)}
+                    data-testid={`delete-floorplan-${floorNumber}`}
+                  >
+                    <XIcon className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              
+              {existingPlan ? (
+                <div className="relative aspect-video bg-neutral-100 rounded overflow-hidden">
+                  <img 
+                    src={existingPlan.imageUrl} 
+                    alt={`Floor ${floorNumber} plan`}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center aspect-video bg-neutral-50 border-2 border-dashed border-neutral-300 rounded cursor-pointer hover:bg-neutral-100 transition-colors">
+                  <ImageIcon className="h-8 w-8 text-neutral-400 mb-2" />
+                  <span className="text-sm text-neutral-500">Click to upload image</span>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleImageUpload(floorNumber, file);
+                      }
+                    }}
+                    data-testid={`upload-floorplan-${floorNumber}`}
+                  />
+                </label>
+              )}
+              
+              {createFloorPlanMutation.isPending && (
+                <p className="text-xs text-blue-600 mt-2">Uploading...</p>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

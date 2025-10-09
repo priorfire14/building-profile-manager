@@ -10,8 +10,9 @@ import {
   User, InsertUser,
   DocumentAttachment, InsertDocumentAttachment,
   BmsAnalysis, InsertBmsAnalysis,
+  AhuFloorPlan, InsertAhuFloorPlan,
   buildings, airHandlingUnits, pumps, coolingSystems, 
-  heatingSystems, zoneControls, energyUsage, maintenance, users, documentAttachments, bmsAnalysis
+  heatingSystems, zoneControls, energyUsage, maintenance, users, documentAttachments, bmsAnalysis, ahuFloorPlans
 } from '@shared/schema';
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -88,6 +89,13 @@ export interface IStorage {
   createBmsAnalysis(analysis: InsertBmsAnalysis): Promise<BmsAnalysis>;
   updateBmsAnalysis(id: number, analysis: Partial<BmsAnalysis>): Promise<BmsAnalysis | undefined>;
   deleteBmsAnalysis(id: number): Promise<boolean>;
+  
+  // AHU floor plan operations
+  getFloorPlansByAhuId(ahuId: number): Promise<AhuFloorPlan[]>;
+  getFloorPlan(id: number): Promise<AhuFloorPlan | undefined>;
+  createFloorPlan(floorPlan: InsertAhuFloorPlan): Promise<AhuFloorPlan>;
+  updateFloorPlan(id: number, floorPlan: Partial<AhuFloorPlan>): Promise<AhuFloorPlan | undefined>;
+  deleteFloorPlan(id: number): Promise<boolean>;
 }
 
 // MemStorage is deprecated - DatabaseStorage is the active implementation
@@ -1076,6 +1084,34 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBmsAnalysis(id: number): Promise<boolean> {
     const result = await db.delete(bmsAnalysis).where(eq(bmsAnalysis.id, id));
+    return result.rowCount > 0;
+  }
+
+  // AHU floor plan operations
+  async getFloorPlansByAhuId(ahuId: number): Promise<AhuFloorPlan[]> {
+    return db.select().from(ahuFloorPlans).where(eq(ahuFloorPlans.ahuId, ahuId));
+  }
+
+  async getFloorPlan(id: number): Promise<AhuFloorPlan | undefined> {
+    const results = await db.select().from(ahuFloorPlans).where(eq(ahuFloorPlans.id, id));
+    return results[0];
+  }
+
+  async createFloorPlan(floorPlanData: InsertAhuFloorPlan): Promise<AhuFloorPlan> {
+    const [newFloorPlan] = await db.insert(ahuFloorPlans).values(floorPlanData).returning();
+    return newFloorPlan;
+  }
+
+  async updateFloorPlan(id: number, floorPlanData: Partial<AhuFloorPlan>): Promise<AhuFloorPlan | undefined> {
+    const results = await db.update(ahuFloorPlans)
+      .set({ ...floorPlanData, updatedAt: new Date() })
+      .where(eq(ahuFloorPlans.id, id))
+      .returning();
+    return results[0];
+  }
+
+  async deleteFloorPlan(id: number): Promise<boolean> {
+    const result = await db.delete(ahuFloorPlans).where(eq(ahuFloorPlans.id, id));
     return result.rowCount > 0;
   }
 }
