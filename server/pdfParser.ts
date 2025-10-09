@@ -1,8 +1,13 @@
 import type { AirHandlingUnit, Pump, CoolingSystem, HeatingSystem } from '@shared/schema';
 import { spawn } from 'child_process';
 import { writeFileSync, unlinkSync } from 'fs';
-import { join } from 'path';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { AIEquipmentClassifier } from './services/aiEquipmentClassifier';
+
+// ES module compatibility
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 interface ParsedEquipment {
   ahus: Partial<AirHandlingUnit>[];
