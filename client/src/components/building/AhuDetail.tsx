@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Edit, Trash2, Brain, Calendar, CheckCircle, AlertCircle, XCircle, Clock, Upload, X as XIcon, Image as ImageIcon } from "lucide-react";
+import { Plus, Eye, Edit, Trash2, Brain, Calendar, CheckCircle, AlertCircle, XCircle, Clock } from "lucide-react";
 import { EquipmentMoveDropdown } from './EquipmentMoveDropdown';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { AirHandlingUnit, BmsAnalysis, Building, AhuFloorPlan } from "@shared/schema";
+import { AirHandlingUnit, BmsAnalysis, Building } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import AhuForm from "@/components/forms/AhuForm";
 
@@ -524,14 +523,8 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
             </DialogDescription>
           </DialogHeader>
           {selectedAhu && (
-            <Tabs defaultValue="details" className="mt-4">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="details">Equipment Details</TabsTrigger>
-                <TabsTrigger value="floorplans">Floor Plans</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="details" className="mt-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="mt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <h3 className="text-sm font-medium text-neutral-500">AHU ID</h3>
                     <p className="text-neutral-900">{selectedAhu.ahuId}</p>
@@ -672,12 +665,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                     </div>
                   )}
                 </div>
-              </TabsContent>
-              
-              <TabsContent value="floorplans" className="mt-4">
-                <FloorPlansTab ahuId={selectedAhu.id} buildingFloors={building?.floors || 1} />
-              </TabsContent>
-            </Tabs>
+              </div>
           )}
           <div className="flex justify-end mt-4">
             <Button variant="outline" onClick={() => setSelectedAhu(null)}>
@@ -885,129 +873,6 @@ const ScheduleManagementForm = ({ ahu, onSave, isSubmitting }: ScheduleManagemen
         >
           {isSubmitting ? 'Saving...' : 'Save Schedules'}
         </Button>
-      </div>
-    </div>
-  );
-};
-
-// Floor Plans Tab Component
-interface FloorPlansTabProps {
-  ahuId: number;
-  buildingFloors: number;
-}
-
-const FloorPlansTab = ({ ahuId, buildingFloors }: FloorPlansTabProps) => {
-  const queryClient = useQueryClient();
-  
-  const { data: floorPlans, isLoading } = useQuery<AhuFloorPlan[]>({
-    queryKey: [`/api/ahus/${ahuId}/floor-plans`],
-    enabled: ahuId > 0
-  });
-
-  const createFloorPlanMutation = useMutation({
-    mutationFn: (data: { floorNumber: number; imageUrl: string; description?: string }) => {
-      return apiRequest("POST", `/api/ahus/${ahuId}/floor-plans`, data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/ahus/${ahuId}/floor-plans`] });
-    }
-  });
-
-  const deleteFloorPlanMutation = useMutation({
-    mutationFn: (id: number) => {
-      return apiRequest("DELETE", `/api/ahus/floor-plans/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/ahus/${ahuId}/floor-plans`] });
-    }
-  });
-
-  const handleImageUpload = async (floorNumber: number, file: File) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64String = reader.result as string;
-      createFloorPlanMutation.mutate({
-        floorNumber,
-        imageUrl: base64String,
-        description: `Floor ${floorNumber} plan`
-      });
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const floors = Array.from({ length: buildingFloors }, (_, i) => i + 1);
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-32 w-full" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-neutral-600">
-        Upload floor plan images for each floor. Building has {buildingFloors} floor{buildingFloors > 1 ? 's' : ''}.
-      </p>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {floors.map((floorNumber) => {
-          const existingPlan = floorPlans?.find(fp => fp.floorNumber === floorNumber);
-          
-          return (
-            <div key={floorNumber} className="border border-neutral-200 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-medium text-neutral-900">
-                  Floor {floorNumber}
-                </h4>
-                {existingPlan && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-red-500 hover:text-red-700"
-                    onClick={() => deleteFloorPlanMutation.mutate(existingPlan.id)}
-                    data-testid={`delete-floorplan-${floorNumber}`}
-                  >
-                    <XIcon className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-              
-              {existingPlan ? (
-                <div className="relative aspect-video bg-neutral-100 rounded overflow-hidden">
-                  <img 
-                    src={existingPlan.imageUrl} 
-                    alt={`Floor ${floorNumber} plan`}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <label className="flex flex-col items-center justify-center aspect-video bg-neutral-50 border-2 border-dashed border-neutral-300 rounded cursor-pointer hover:bg-neutral-100 transition-colors">
-                  <ImageIcon className="h-8 w-8 text-neutral-400 mb-2" />
-                  <span className="text-sm text-neutral-500">Click to upload image</span>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleImageUpload(floorNumber, file);
-                      }
-                    }}
-                    data-testid={`upload-floorplan-${floorNumber}`}
-                  />
-                </label>
-              )}
-              
-              {createFloorPlanMutation.isPending && (
-                <p className="text-xs text-blue-600 mt-2">Uploading...</p>
-              )}
-            </div>
-          );
-        })}
       </div>
     </div>
   );

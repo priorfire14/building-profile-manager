@@ -29,6 +29,7 @@ import DocumentDetail from "@/components/building/DocumentDetail";
 import ChatTab from "@/components/building/ChatTab";
 import EquipmentImport from "@/components/equipment/EquipmentPDFImport";
 import BMSAnalysisDetail from "@/components/building/BMSAnalysisDetail";
+import FloorPlansTab from "@/components/building/FloorPlansTab";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const BuildingDetail = () => {
@@ -323,8 +324,9 @@ const BuildingDetail = () => {
             <Brain className="h-4 w-4 mr-1 sm:mr-2" />
             BMS Analysis
           </TabsTrigger>
-          {/* Empty cell to complete the grid */}
-          <div className="border-b border-neutral-200"></div>
+          <TabsTrigger value="floor-plans" className="py-3 px-2 sm:px-4 rounded-none data-[state=active]:border-primary-500 data-[state=active]:border-b-2 data-[state=active]:text-primary-600 text-xs sm:text-sm">
+            Floor Plans
+          </TabsTrigger>
         </TabsList>
         
         <TabsContent value="about" className="mt-0">
@@ -432,6 +434,10 @@ const BuildingDetail = () => {
 
         <TabsContent value="bms-analysis" className="mt-0">
           <BMSAnalysisDetail buildingId={buildingId} />
+        </TabsContent>
+
+        <TabsContent value="floor-plans" className="mt-0">
+          <FloorPlansTab buildingId={buildingId} />
         </TabsContent>
       </Tabs>
     </div>
