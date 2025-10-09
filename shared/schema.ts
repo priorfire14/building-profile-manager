@@ -315,3 +315,23 @@ export const insertBmsAnalysisSchema = createInsertSchema(bmsAnalysis).omit({
 
 export type BmsAnalysis = typeof bmsAnalysis.$inferSelect;
 export type InsertBmsAnalysis = z.infer<typeof insertBmsAnalysisSchema>;
+
+// AHU Floor Plan Images schema
+export const ahuFloorPlans = pgTable("ahu_floor_plans", {
+  id: serial("id").primaryKey(),
+  ahuId: integer("ahu_id").notNull(), // Reference to air handling unit
+  floorNumber: integer("floor_number").notNull(), // Which floor this plan is for
+  imageUrl: text("image_url").notNull(), // URL or path to the floor plan image
+  description: text("description"), // Optional description of the floor plan
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertAhuFloorPlanSchema = createInsertSchema(ahuFloorPlans).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type AhuFloorPlan = typeof ahuFloorPlans.$inferSelect;
+export type InsertAhuFloorPlan = z.infer<typeof insertAhuFloorPlanSchema>;
