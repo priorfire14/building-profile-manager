@@ -387,11 +387,36 @@ except Exception as e:
   }
 
   private createAHU(info: any): Partial<AirHandlingUnit> {
+    // Pass through ALL enhanced fields from AI, not just the basic ones!
     return {
-      ahuId: info.id,
+      ahuId: info.ahuId || info.id,
       manufacturer: info.manufacturer,
-      model: this.extractModel(info.description),
-      designCfm: info.capacityUnit === 'cfm' ? info.capacity?.toString() : null
+      model: info.model || this.extractModel(info.description),
+      location: info.location,
+      // Technical specifications
+      supplyFanHp: info.supplyFanHp,
+      returnFanHp: info.returnFanHp,
+      designCfm: info.designCfm || (info.capacityUnit === 'cfm' ? info.capacity?.toString() : null),
+      actualCfm: info.actualCfm,
+      heatingCoilType: info.heatingCoilType,
+      coolingCoilType: info.coolingCoilType,
+      coilCapacity: info.coilCapacity,
+      filterType: info.filterType,
+      fanType: info.fanType,
+      fanControl: info.fanControl,
+      systemType: info.systemType,
+      economizer: info.economizer,
+      mixedAirDampers: info.mixedAirDampers,
+      controlSequence: info.controlSequence,
+      temperatureSetpoint: info.temperatureSetpoint,
+      humiditySetpoint: info.humiditySetpoint,
+      areasServed: info.areasServed,
+      // Schedule information - CRITICAL: Don't lose these!
+      operatingSchedule: info.operatingSchedule,
+      maintenanceSchedule: info.maintenanceSchedule,
+      equipmentSchedule: info.equipmentSchedule,
+      // Maintenance notes if available
+      maintenanceNotes: info.maintenanceNotes || info.description
     };
   }
 

@@ -289,33 +289,65 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
         </div>
       </div>
 
-      <div className="space-y-2 max-h-60 overflow-y-auto">
-        {equipment.map((item, index) => (
-          <div
-            key={index}
-            className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-              selectedEquipment[type].includes(index)
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-200 hover:border-gray-300'
-            }`}
-            onClick={() => toggleEquipmentSelection(type, index)}
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="font-medium">{item.ahuId || item.equipmentId || `${title.slice(0, -1)} ${index + 1}`}</div>
-                <div className="text-sm text-gray-600">{item.location}</div>
-                <div className="text-sm text-gray-500">{item.manufacturer} {item.model}</div>
-                {item.description && (
-                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">{item.description}</div>
-                )}
-              </div>
-              <div className="text-right text-sm">
-                {item.yearInstalled && <div className="text-gray-600">{item.yearInstalled}</div>}
-                {item.condition && <Badge variant="outline">{item.condition}</Badge>}
+      <div className="space-y-2 max-h-80 overflow-y-auto">
+        {equipment.map((item, index) => {
+          const hasSchedules = item.operatingSchedule || item.maintenanceSchedule || item.equipmentSchedule;
+          const hasTechnicalSpecs = item.supplyFanHp || item.returnFanHp || item.designCfm || item.actualCfm || 
+                                    item.heatingCoilType || item.coolingCoilType || item.filterType || item.fanType;
+          
+          return (
+            <div
+              key={index}
+              className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                selectedEquipment[type].includes(index)
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+              onClick={() => toggleEquipmentSelection(type, index)}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 space-y-2">
+                  <div>
+                    <div className="font-medium">{item.ahuId || item.equipmentId || `${title.slice(0, -1)} ${index + 1}`}</div>
+                    <div className="text-sm text-gray-600">{item.location}</div>
+                    <div className="text-sm text-gray-500">{item.manufacturer} {item.model}</div>
+                  </div>
+                  
+                  {/* Show extracted data indicators */}
+                  <div className="flex flex-wrap gap-1">
+                    {hasSchedules && (
+                      <Badge variant="secondary" className="text-xs">
+                        📅 Schedules Extracted
+                      </Badge>
+                    )}
+                    {hasTechnicalSpecs && (
+                      <Badge variant="secondary" className="text-xs">
+                        🔧 Technical Specs
+                      </Badge>
+                    )}
+                    {item.aiClassification && (
+                      <Badge variant="outline" className="text-xs">
+                        AI: {(item.aiClassification.confidence * 100).toFixed(0)}% confident
+                      </Badge>
+                    )}
+                  </div>
+                  
+                  {item.description && (
+                    <div className="text-xs text-gray-400 line-clamp-2">{item.description}</div>
+                  )}
+                </div>
+                
+                <div className="text-right text-sm space-y-1">
+                  {item.yearInstalled && <div className="text-gray-600">{item.yearInstalled}</div>}
+                  {item.condition && <Badge variant="outline">{item.condition}</Badge>}
+                  {selectedEquipment[type].includes(index) && (
+                    <CheckCircle className="h-5 w-5 text-blue-500" />
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -324,27 +356,34 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
     <Card className="w-full max-w-6xl mx-auto">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Upload className="h-5 w-5" />
-          Equipment Import
+          <FileText className="h-5 w-5" />
+          Import Equipment Schedules
         </CardTitle>
+        <p className="text-sm text-muted-foreground mt-2">
+          Upload equipment schedule drawings to automatically extract comprehensive data including specifications, 
+          operating schedules, maintenance schedules, and all technical parameters using AI-powered analysis.
+        </p>
       </CardHeader>
       <CardContent className="space-y-6">
         
         {/* File Upload */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="equipment-file">Upload Equipment Files (PDF, Excel, or CSV)</Label>
+            <Label htmlFor="equipment-file">Upload Equipment Schedule Documents</Label>
             <Input
               id="equipment-file"
+              data-testid="input-equipment-schedule-file"
               type="file"
               accept=".pdf,.xlsx,.xls,.csv"
               onChange={handleFileChange}
               multiple
               className="cursor-pointer"
             />
-            <p className="text-sm text-muted-foreground">
-              Upload multiple PDF, Excel, or CSV files containing equipment information. The system will combine all data and automatically detect HVAC equipment details.
-            </p>
+            <div className="text-sm text-muted-foreground space-y-1">
+              <p>📄 <strong>PDF:</strong> Equipment schedule drawings with data tables (all specifications and schedules will be extracted)</p>
+              <p>📊 <strong>Excel/CSV:</strong> Equipment lists with technical specifications and schedule data</p>
+              <p className="text-xs">Upload multiple files - the system will combine all data and extract every available data point.</p>
+            </div>
           </div>
 
           {files.length > 0 && (
@@ -367,8 +406,23 @@ const EquipmentImport = ({ buildingId, onClose }: EquipmentImportProps) => {
                   </div>
                 ))}
               </div>
-              <Button onClick={parseFiles} disabled={parsing} className="w-full">
-                {parsing ? "Parsing Files..." : `Parse ${files.length} File${files.length > 1 ? 's' : ''}`}
+              <Button 
+                onClick={parseFiles} 
+                disabled={parsing} 
+                className="w-full"
+                data-testid="button-analyze-schedules"
+              >
+                {parsing ? (
+                  <>
+                    <Activity className="h-4 w-4 animate-spin mr-2" />
+                    Analyzing Schedules...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Analyze {files.length} Schedule{files.length > 1 ? 's' : ''}
+                  </>
+                )}
               </Button>
             </div>
           )}
