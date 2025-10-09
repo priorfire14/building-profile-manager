@@ -30,14 +30,19 @@ export class PDFEquipmentParser {
       }
       
       console.log(`Parsing PDF buffer of size: ${buffer.length} bytes`);
-      const text = await this.extractTextFromPDF(buffer);
+      
+      // Try to extract structured table data first
+      const tableData = await this.extractTableData(buffer);
+      
+      if (tableData.equipment && tableData.equipment.length > 0) {
+        console.log(`Found ${tableData.equipment.length} equipment items from tables, using structured data`);
+        return await this.processStructuredEquipment(tableData.equipment);
+      }
+      
+      // Fallback to text-based extraction if no tables found
+      console.log('No tables found, falling back to text extraction');
+      const text = await this.extractTextFallback(buffer);
       console.log(`Extracted text length: ${text.length} characters`);
-    // Debug first 20 lines to understand format
-    const sampleLines = text.split('\n').slice(0, 30);
-    console.log('Sample lines from PDF:');
-    sampleLines.forEach((line, idx) => {
-      if (line.trim()) console.log(`${idx}: "${line}"`);
-    });
       
       const equipment = await this.extractEquipmentWithAI(text);
       console.log(`Found equipment: ${equipment.ahus.length} AHUs, ${equipment.pumps.length} pumps, ${equipment.coolingSystems.length} cooling, ${equipment.heatingSystems.length} heating`);
@@ -49,7 +54,127 @@ export class PDFEquipmentParser {
     }
   }
 
-  private async extractTextFromPDF(buffer: Buffer): Promise<string> {
+  /**
+   * Extract structured table data from PDF using pdfplumber
+   */
+  private async extractTableData(buffer: Buffer): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const tempPath = join('/tmp', `pdf_${Date.now()}.pdf`);
+      
+      try {
+        writeFileSync(tempPath, buffer);
+      } catch (error) {
+        reject(new Error(`Failed to write temp file: ${(error as Error).message}`));
+        return;
+      }
+
+      const scriptPath = join(__dirname, 'extractScheduleTables.py');
+      const python = spawn('python3', [scriptPath, tempPath]);
+
+      let output = '';
+      let error = '';
+
+      python.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      python.stderr.on('data', (data) => {
+        error += data.toString();
+      });
+
+      python.on('close', (code) => {
+        try {
+          unlinkSync(tempPath);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+
+        if (code !== 0) {
+          reject(new Error(`PDF table extraction failed: ${error}`));
+        } else {
+          try {
+            const result = JSON.parse(output);
+            resolve(result);
+          } catch (parseError) {
+            reject(new Error(`Failed to parse Python output: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`));
+          }
+        }
+      });
+
+      python.on('error', (err) => {
+        try {
+          unlinkSync(tempPath);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+        reject(new Error(`Failed to start Python process: ${err.message}`));
+      });
+    });
+  }
+
+  /**
+   * Process structured equipment data directly from tables
+   */
+  private async processStructuredEquipment(equipmentData: any[]): Promise<ParsedEquipment> {
+    const result: ParsedEquipment = {
+      ahus: [],
+      pumps: [],
+      coolingSystems: [],
+      heatingSystems: [],
+      errors: []
+    };
+
+    for (const item of equipmentData) {
+      try {
+        // Format equipment data as a descriptive string for AI classification
+        const description = Object.entries(item)
+          .filter(([key, value]) => !key.startsWith('_') && !key.startsWith('col_') && value)
+          .map(([key, value]) => `${key}: ${value}`)
+          .join(', ');
+        
+        if (!description) continue;
+
+        // Use AI to classify and enhance the equipment
+        const classification = await this.aiClassifier.classifyEquipment(description);
+        
+        // Merge table data with AI suggestions
+        const enhanced = {
+          ...item,
+          ...classification.suggestedFields
+        };
+        
+        console.log(`Classified equipment from table as ${classification.type}: ${item.ahuId || item.equipmentId || item.symbol || 'unknown'}`);
+        
+        // Add to appropriate category
+        switch (classification.type) {
+          case 'ahu':
+            result.ahus.push(this.createAHU(enhanced));
+            break;
+          case 'pump':
+            result.pumps.push(this.createPump(enhanced));
+            break;
+          case 'cooling':
+            result.coolingSystems.push(this.createCoolingSystem(enhanced));
+            break;
+          case 'heating':
+            result.heatingSystems.push(this.createHeatingSystem(enhanced));
+            break;
+          default:
+            result.ahus.push(this.createAHU(enhanced));
+            break;
+        }
+      } catch (error) {
+        result.errors.push(`Failed to process equipment: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Fallback text extraction for non-tabular PDFs
+   */
+  private async extractTextFallback(buffer: Buffer): Promise<string> {
     return new Promise((resolve, reject) => {
       console.log(`Creating temp file for PDF of size: ${buffer.length}`);
       
@@ -64,26 +189,9 @@ export class PDFEquipmentParser {
         return;
       }
 
-      // Use Python script to extract text
-      const pythonScript = `
-import sys
-import PyPDF2
-
-try:
-    with open('${tempPath}', 'rb') as file:
-        reader = PyPDF2.PdfReader(file)
-        text = ""
-        for page_num, page in enumerate(reader.pages):
-            page_text = page.extract_text()
-            text += page_text + "\\n"
-            print(f"Processed page {page_num + 1}, extracted {len(page_text)} characters", file=sys.stderr)
-        print(text)
-except Exception as e:
-    print(f"Python Error: {str(e)}", file=sys.stderr)
-    sys.exit(1)
-`;
-
-      const python = spawn('python3', ['pdf_extractor.py', tempPath]);
+      // Use pdfplumber Python script for better table extraction
+      const scriptPath = join(__dirname, 'extractScheduleTables.py');
+      const python = spawn('python3', [scriptPath, tempPath]);
 
       let output = '';
       let error = '';
@@ -105,9 +213,43 @@ except Exception as e:
         }
 
         if (code !== 0) {
-          reject(new Error(`PDF text extraction failed: ${error}`));
+          reject(new Error(`PDF table extraction failed: ${error}`));
         } else {
-          resolve(output);
+          try {
+            // Parse the JSON output from Python script
+            const result = JSON.parse(output);
+            
+            if (!result.success) {
+              console.error('Python script error:', result.error);
+              reject(new Error(`PDF extraction failed: ${result.error}`));
+              return;
+            }
+            
+            console.log(`Extracted ${result.total_equipment} equipment items from tables`);
+            console.log(`Raw text length: ${result.raw_text.length} characters`);
+            
+            // If we have equipment from tables, format it as text for AI processing
+            if (result.equipment && result.equipment.length > 0) {
+              let formattedText = result.raw_text + '\n\n--- EXTRACTED EQUIPMENT DATA ---\n\n';
+              
+              result.equipment.forEach((eq: any, idx: number) => {
+                formattedText += `Equipment ${idx + 1}:\n`;
+                Object.entries(eq).forEach(([key, value]) => {
+                  if (!key.startsWith('_') && !key.startsWith('col_')) {
+                    formattedText += `  ${key}: ${value}\n`;
+                  }
+                });
+                formattedText += '\n';
+              });
+              
+              resolve(formattedText);
+            } else {
+              // Fallback to raw text if no tables found
+              resolve(result.raw_text);
+            }
+          } catch (parseError) {
+            reject(new Error(`Failed to parse Python output: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`));
+          }
         }
       });
 
@@ -324,12 +466,12 @@ except Exception as e:
     return {
       id: equipmentId?.trim() || `EQ-${Date.now()}`,
       year: year,
-      location: typeof location === 'string' ? location.trim() : 'Unknown',
-      description: typeof description === 'string' ? description.trim() : cleanLine,
+      location: (location && typeof location === 'string') ? location.trim() : 'Unknown',
+      description: (description && typeof description === 'string') ? description.trim() : cleanLine,
       capacity: size,
       capacityUnit: capacityUnit,
-      manufacturer: typeof manufacturer === 'string' ? manufacturer.trim() : null,
-      condition: typeof condition === 'string' ? condition.trim() : 'Unknown',
+      manufacturer: (manufacturer && typeof manufacturer === 'string') ? manufacturer.trim() : null,
+      condition: (condition && typeof condition === 'string') ? condition.trim() : 'Unknown',
       line: cleanLine
     };
   }
@@ -446,13 +588,16 @@ except Exception as e:
     };
   }
 
-  private extractModel(description: string): string | null {
+  private extractModel(description: string | undefined | null): string | null {
+    if (!description) return null;
     // Look for model patterns (alphanumeric codes)
     const modelMatch = description.match(/\b([A-Z]{2,}[-\s]?[0-9A-Z]{2,})\b/i);
     return modelMatch ? modelMatch[1] : null;
   }
 
-  private extractCondition(description: string): string {
+  private extractCondition(description: string | undefined | null): string {
+    if (!description) return 'Good';
+    
     const conditionKeywords = {
       'excellent': /excellent|like new|perfect/i,
       'good': /good|fair|adequate|satisfactory/i,
@@ -468,12 +613,15 @@ except Exception as e:
     return 'Good'; // Default condition
   }
 
-  private extractRefrigerant(description: string): string | null {
+  private extractRefrigerant(description: string | undefined | null): string | null {
+    if (!description) return null;
     const refrigerantMatch = description.match(/R[-\s]?(\d{2,4}[A-Z]?)/i);
     return refrigerantMatch ? `R-${refrigerantMatch[1]}` : null;
   }
 
-  private extractFuelType(description: string): string | null {
+  private extractFuelType(description: string | undefined | null): string | null {
+    if (!description) return null;
+    
     const fuelPatterns = {
       'Natural Gas': /natural.*gas|gas/i,
       'Electric': /electric|electrical/i,
