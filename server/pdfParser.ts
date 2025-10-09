@@ -562,7 +562,7 @@ except Exception as e:
   }
 
   /**
-   * Apply AI suggestions to enhance equipment information
+   * Apply AI suggestions to enhance equipment information - NOW CAPTURES ALL FIELDS!
    */
   private applyAISuggestions(equipmentInfo: any, classification: any): any {
     const enhanced = { ...equipmentInfo };
@@ -571,16 +571,17 @@ except Exception as e:
     if (classification.suggestedFields) {
       const suggestions = classification.suggestedFields;
       
-      // Apply suggestions only if current values are missing or generic
-      if (suggestions.ahuId && (!enhanced.ahuId || enhanced.ahuId.includes('UNKNOWN'))) {
+      // Apply ALL suggested fields - override if AI provides better data
+      // Basic fields
+      if (suggestions.ahuId && (!enhanced.ahuId || enhanced.ahuId.includes('UNKNOWN') || enhanced.ahuId.includes('EQ-'))) {
         enhanced.ahuId = suggestions.ahuId;
       }
       
-      if (suggestions.equipmentId && (!enhanced.equipmentId || enhanced.equipmentId.includes('UNKNOWN'))) {
+      if (suggestions.equipmentId && (!enhanced.equipmentId || enhanced.equipmentId.includes('UNKNOWN') || enhanced.equipmentId.includes('EQ-'))) {
         enhanced.equipmentId = suggestions.equipmentId;
       }
       
-      if (suggestions.location && !enhanced.location) {
+      if (suggestions.location && (!enhanced.location || enhanced.location === 'Unknown')) {
         enhanced.location = suggestions.location;
       }
       
@@ -600,10 +601,33 @@ except Exception as e:
         enhanced.capacityUnit = suggestions.capacityUnit;
       }
       
-      // Enhance description with AI insights
       if (suggestions.description && suggestions.description !== enhanced.description) {
         enhanced.aiEnhancedDescription = suggestions.description;
       }
+      
+      // === NEW: Apply ALL AHU-specific technical fields ===
+      if (suggestions.supplyFanHp) enhanced.supplyFanHp = suggestions.supplyFanHp;
+      if (suggestions.returnFanHp) enhanced.returnFanHp = suggestions.returnFanHp;
+      if (suggestions.designCfm) enhanced.designCfm = suggestions.designCfm;
+      if (suggestions.actualCfm) enhanced.actualCfm = suggestions.actualCfm;
+      if (suggestions.heatingCoilType) enhanced.heatingCoilType = suggestions.heatingCoilType;
+      if (suggestions.coolingCoilType) enhanced.coolingCoilType = suggestions.coolingCoilType;
+      if (suggestions.coilCapacity) enhanced.coilCapacity = suggestions.coilCapacity;
+      if (suggestions.filterType) enhanced.filterType = suggestions.filterType;
+      if (suggestions.fanType) enhanced.fanType = suggestions.fanType;
+      if (suggestions.fanControl) enhanced.fanControl = suggestions.fanControl;
+      if (suggestions.systemType) enhanced.systemType = suggestions.systemType;
+      if (suggestions.economizer !== undefined) enhanced.economizer = suggestions.economizer;
+      if (suggestions.mixedAirDampers !== undefined) enhanced.mixedAirDampers = suggestions.mixedAirDampers;
+      if (suggestions.controlSequence) enhanced.controlSequence = suggestions.controlSequence;
+      if (suggestions.temperatureSetpoint) enhanced.temperatureSetpoint = suggestions.temperatureSetpoint;
+      if (suggestions.humiditySetpoint) enhanced.humiditySetpoint = suggestions.humiditySetpoint;
+      if (suggestions.areasServed) enhanced.areasServed = suggestions.areasServed;
+      
+      // === NEW: Apply schedule information ===
+      if (suggestions.operatingSchedule) enhanced.operatingSchedule = suggestions.operatingSchedule;
+      if (suggestions.maintenanceSchedule) enhanced.maintenanceSchedule = suggestions.maintenanceSchedule;
+      if (suggestions.equipmentSchedule) enhanced.equipmentSchedule = suggestions.equipmentSchedule;
     }
     
     // Add classification metadata for debugging/auditing

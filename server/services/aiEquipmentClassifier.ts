@@ -19,6 +19,28 @@ export interface EquipmentClassificationResult {
     capacity?: number;
     capacityUnit?: string;
     description?: string;
+    // Schedule-specific fields
+    operatingSchedule?: any;
+    maintenanceSchedule?: any;
+    equipmentSchedule?: any;
+    // Additional AHU fields from schedules
+    supplyFanHp?: string;
+    returnFanHp?: string;
+    designCfm?: string;
+    actualCfm?: string;
+    heatingCoilType?: string;
+    coolingCoilType?: string;
+    coilCapacity?: string;
+    filterType?: string;
+    fanType?: string;
+    fanControl?: string;
+    systemType?: string;
+    economizer?: boolean;
+    mixedAirDampers?: boolean;
+    controlSequence?: string;
+    temperatureSetpoint?: string;
+    humiditySetpoint?: string;
+    areasServed?: string;
   };
 }
 
@@ -178,13 +200,13 @@ Return a JSON object with a "classifications" array containing results for each 
   }
   
   private buildClassificationPrompt(equipmentText: string, context?: string): string {
-    let prompt = `Classify this HVAC equipment:\n\nEquipment: ${equipmentText}`;
+    let prompt = `Classify this HVAC equipment and extract ALL available data from equipment schedules:\n\nEquipment: ${equipmentText}`;
     
     if (context) {
       prompt += `\n\nContext: ${context}`;
     }
     
-    prompt += `\n\nProvide a JSON response with:
+    prompt += `\n\nProvide a comprehensive JSON response with ALL available fields:
 {
   "type": "ahu|pump|cooling|heating|zone|other",
   "confidence": 0.0-1.0,
@@ -197,31 +219,97 @@ Return a JSON object with a "classifications" array containing results for each 
     "model": "model number",
     "capacity": numeric_value,
     "capacityUnit": "cfm|ton|hp|gpm|btu|kw",
-    "description": "clean description"
+    "description": "clean description",
+    
+    // Extract ALL AHU schedule data if available:
+    "supplyFanHp": "supply fan horsepower",
+    "returnFanHp": "return fan horsepower", 
+    "designCfm": "design CFM value",
+    "actualCfm": "actual CFM value",
+    "heatingCoilType": "heating coil type",
+    "coolingCoilType": "cooling coil type",
+    "coilCapacity": "coil capacity",
+    "filterType": "filter type/MERV rating",
+    "fanType": "fan type (FC, belt-driven, etc)",
+    "fanControl": "fan control method (VFD, etc)",
+    "systemType": "system type (VAV, CAV, etc)",
+    "economizer": true/false,
+    "mixedAirDampers": true/false,
+    "controlSequence": "control sequence description",
+    "temperatureSetpoint": "temperature setpoint",
+    "humiditySetpoint": "humidity setpoint",
+    "areasServed": "areas/zones served",
+    
+    // Extract schedule information:
+    "operatingSchedule": {
+      "monday": "operating hours",
+      "tuesday": "operating hours",
+      // ... other days
+      "description": "schedule description"
+    },
+    "maintenanceSchedule": {
+      "frequency": "monthly/quarterly/annual",
+      "tasks": ["task1", "task2"],
+      "description": "maintenance schedule details"
+    },
+    "equipmentSchedule": {
+      "description": "any equipment schedule info",
+      "notes": "equipment scheduling notes"
+    }
   }
-}`;
+}
+
+IMPORTANT: Extract EVERY piece of data you can find, even if it's in abbreviated form on a schedule drawing. Leave fields undefined (don't include them) if not found.`;
     
     return prompt;
   }
   
   private buildBulkClassificationPrompt(equipmentItems: string[]): string {
-    let prompt = `Classify these HVAC equipment items:\n\n`;
+    let prompt = `Classify these HVAC equipment items and extract ALL available data from equipment schedules:\n\n`;
     
     equipmentItems.forEach((item, index) => {
       prompt += `${index + 1}. ${item}\n`;
     });
     
-    prompt += `\n\nProvide a JSON response with:
+    prompt += `\n\nProvide a comprehensive JSON response with ALL available fields for each item:
 {
   "classifications": [
     {
       "type": "ahu|pump|cooling|heating|zone|other",
       "confidence": 0.0-1.0,
       "reasoning": "explanation",
-      "suggestedFields": { ... }
+      "suggestedFields": {
+        "ahuId": "equipment ID",
+        "location": "location",
+        "manufacturer": "manufacturer",
+        "model": "model",
+        "supplyFanHp": "supply fan HP",
+        "returnFanHp": "return fan HP",
+        "designCfm": "design CFM",
+        "actualCfm": "actual CFM",
+        "heatingCoilType": "heating coil type",
+        "coolingCoilType": "cooling coil type",
+        "coilCapacity": "coil capacity",
+        "filterType": "filter type",
+        "fanType": "fan type",
+        "fanControl": "fan control",
+        "systemType": "system type",
+        "economizer": true/false,
+        "mixedAirDampers": true/false,
+        "controlSequence": "control sequence",
+        "temperatureSetpoint": "temp setpoint",
+        "humiditySetpoint": "humidity setpoint",
+        "areasServed": "areas served",
+        "operatingSchedule": {...},
+        "maintenanceSchedule": {...},
+        "equipmentSchedule": {...}
+        // Include any other fields you can extract
+      }
     }
   ]
-}`;
+}
+
+IMPORTANT: Extract EVERY piece of data from equipment schedules. Include schedule information, all technical specs, and operational details.`;
     
     return prompt;
   }
