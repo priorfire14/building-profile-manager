@@ -116,6 +116,7 @@ Excel export functionality for comprehensive building reports:
 ## Changelog
 
 Changelog:
+- October 9, 2025: Restructured Floor Plans feature - Moved floor plan management from nested AHU detail dialog to dedicated building-level tab for centralized access, implemented default floor handling for buildings without specified floor counts, maintained full upload/display/delete functionality with all AHUs accessible for each floor to support multi-floor HVAC systems
 - September 18, 2025: Major UI and functionality enhancements - Restructured building detail tabs to two-row layout for better accessibility, implemented BMS analysis linking to equipment pages with related analysis display, added comprehensive schedule management functionality for AHU equipment with operating/maintenance/equipment schedules, enhanced BMS analysis dashboard with filtering, search, timeline view, equipment cross-references, and deep-linking support with URL-based navigation
 - August 21, 2025: Enhanced document upload system with multiple file support, improved UI with individual file management, and fixed building detail display issues
 - August 20, 2025: Enhanced Excel import functionality with ExcelJS library, automatic equipment classification, and improved error handling  
