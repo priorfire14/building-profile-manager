@@ -68,7 +68,7 @@ const BulkBuildingImport = () => {
         status: buildingData.status || "Active"
       };
 
-      const building = await apiRequest("POST", "/api/buildings", buildingPayload) as Building;
+      const building = await apiRequest("POST", "/api/buildings", buildingPayload).then(r => r.json()) as Building;
       
       // If there's an image, upload it as a document
       if (buildingData.image && building.id) {

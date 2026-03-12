@@ -120,7 +120,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Equipment ID *</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., [320-0127]" {...field} />
+                  <Input placeholder="e.g., [320-0127]" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -133,7 +133,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Equipment Type</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select equipment type" />
@@ -159,7 +159,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Manufacturer</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., Bell & Gossett" {...field} />
+                  <Input placeholder="e.g., Bell & Gossett" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -173,7 +173,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Model</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., DT-16486-1" {...field} />
+                  <Input placeholder="e.g., DT-16486-1" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -187,7 +187,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Capacity</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., 10000" {...field} />
+                  <Input placeholder="e.g., 10000" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -200,7 +200,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Capacity Unit</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select unit" />
@@ -226,7 +226,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Location Detail</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., 5th Floor penthouse" {...field} />
+                  <Input placeholder="e.g., 5th Floor penthouse" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -239,7 +239,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             render={({ field }) => (
               <FormItem>
                 <FormLabel>System Type</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select system type" />
@@ -264,7 +264,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Fuel Type</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select fuel type" />
@@ -290,7 +290,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Flow Rate</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., 45 GPM" {...field} />
+                  <Input placeholder="e.g., 45 GPM" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -304,7 +304,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
               <FormItem>
                 <FormLabel>Operating Temperature</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g., 180°F" {...field} />
+                  <Input placeholder="e.g., 180°F" {... field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -317,7 +317,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Condition</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select condition" />
@@ -344,7 +344,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             <FormItem>
               <FormLabel>Attributes</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Fuel, Interior" {...field} />
+                <Input placeholder="e.g., Fuel, Interior" {... field} value={field.value ?? ''} />
               </FormControl>
               <FormDescription>
                 Additional system characteristics and features
@@ -361,7 +361,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
             <FormItem>
               <FormLabel>Maintenance Notes</FormLabel>
               <FormControl>
-                <Input placeholder="Special maintenance requirements" {...field} />
+                <Input placeholder="Special maintenance requirements" {... field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>

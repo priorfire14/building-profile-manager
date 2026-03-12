@@ -140,7 +140,7 @@ const RelatedBmsAnalyses = ({ equipmentId, equipmentType }: RelatedBmsAnalysesPr
               </Button>
             </div>
             
-            {analysis.detectedIssues && Array.isArray(analysis.detectedIssues) && (analysis.detectedIssues as any[]).length > 0 && (
+            {Array.isArray(analysis.detectedIssues) && (analysis.detectedIssues as any[]).length > 0 && (
               <div className="mt-2 pt-2 border-t border-neutral-100">
                 <div className="flex items-center gap-1 mb-1">
                   <AlertCircle className="h-3 w-3 text-orange-500" />
@@ -428,7 +428,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                 </div>
 
                 {/* Schedule Information Display */}
-                {(ahu.operatingSchedule || ahu.maintenanceSchedule || ahu.equipmentSchedule) && (
+                {(!!ahu.operatingSchedule || !!ahu.maintenanceSchedule || !!ahu.equipmentSchedule) && (
                   <div className="mt-4 border-t border-neutral-200 pt-4">
                     <div className="flex items-center gap-2 mb-3">
                       <Calendar className="h-4 w-4 text-blue-500" />
@@ -436,7 +436,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                     </div>
                     
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                      {ahu.operatingSchedule && (
+                      {!!ahu.operatingSchedule && (
                         <div className="bg-blue-50 rounded-md p-3">
                           <h6 className="text-xs font-medium text-blue-800 mb-2">Operating Schedule</h6>
                           <p className="text-xs text-blue-700">
@@ -448,7 +448,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                         </div>
                       )}
                       
-                      {ahu.maintenanceSchedule && (
+                      {!!ahu.maintenanceSchedule && (
                         <div className="bg-green-50 rounded-md p-3">
                           <h6 className="text-xs font-medium text-green-800 mb-2">Maintenance Schedule</h6>
                           <p className="text-xs text-green-700">
@@ -460,7 +460,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                         </div>
                       )}
                       
-                      {ahu.equipmentSchedule && (
+                      {!!ahu.equipmentSchedule && (
                         <div className="bg-yellow-50 rounded-md p-3">
                           <h6 className="text-xs font-medium text-yellow-800 mb-2">Equipment Schedule</h6>
                           <p className="text-xs text-yellow-700">
@@ -611,7 +611,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                   </div>
                   
                   {/* Schedule Details in View Dialog */}
-                  {(selectedAhu.operatingSchedule || selectedAhu.maintenanceSchedule || selectedAhu.equipmentSchedule) && (
+                  {(!!selectedAhu.operatingSchedule || !!selectedAhu.maintenanceSchedule || !!selectedAhu.equipmentSchedule) && (
                     <div className="col-span-2 border-t border-neutral-200 pt-4 mt-4">
                       <div className="flex items-center gap-2 mb-4">
                         <Calendar className="h-5 w-5 text-blue-500" />
@@ -619,7 +619,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                       </div>
                       
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {selectedAhu.operatingSchedule && (
+                        {!!selectedAhu.operatingSchedule && (
                           <div className="bg-blue-50 rounded-lg p-4">
                             <h4 className="text-sm font-medium text-blue-800 mb-2">Operating Schedule</h4>
                             <p className="text-sm text-blue-700 whitespace-pre-wrap">
@@ -631,7 +631,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                           </div>
                         )}
                         
-                        {selectedAhu.maintenanceSchedule && (
+                        {!!selectedAhu.maintenanceSchedule && (
                           <div className="bg-green-50 rounded-lg p-4">
                             <h4 className="text-sm font-medium text-green-800 mb-2">Maintenance Schedule</h4>
                             <p className="text-sm text-green-700 whitespace-pre-wrap">
@@ -643,7 +643,7 @@ const AhuDetail = ({ buildingId }: AhuDetailProps) => {
                           </div>
                         )}
                         
-                        {selectedAhu.equipmentSchedule && (
+                        {!!selectedAhu.equipmentSchedule && (
                           <div className="bg-yellow-50 rounded-lg p-4">
                             <h4 className="text-sm font-medium text-yellow-800 mb-2">Equipment Schedule</h4>
                             <p className="text-sm text-yellow-700 whitespace-pre-wrap">

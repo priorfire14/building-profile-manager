@@ -34,7 +34,7 @@ const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
   });
   
   const createCoolingSystemMutation = useMutation({
-    mutationFn: (newSystem: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+    mutationFn: (newSystem: any) => {
       return apiRequest("POST", "/api/cooling-systems", newSystem);
     },
     onSuccess: () => {
@@ -62,7 +62,7 @@ const CoolingDetail = ({ buildingId }: CoolingDetailProps) => {
     }
   });
   
-  const handleAddCoolingSystem = async (formData: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAddCoolingSystem = async (formData: any) => {
     try {
       await createCoolingSystemMutation.mutateAsync({
         ...formData,

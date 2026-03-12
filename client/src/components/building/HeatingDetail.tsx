@@ -34,7 +34,7 @@ const HeatingDetail = ({ buildingId }: HeatingDetailProps) => {
   });
   
   const createHeatingSystemMutation = useMutation({
-    mutationFn: (newSystem: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+    mutationFn: (newSystem: any) => {
       return apiRequest("POST", "/api/heating-systems", newSystem);
     },
     onSuccess: () => {
@@ -62,7 +62,7 @@ const HeatingDetail = ({ buildingId }: HeatingDetailProps) => {
     }
   });
   
-  const handleAddHeatingSystem = async (formData: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAddHeatingSystem = async (formData: any) => {
     try {
       await createHeatingSystemMutation.mutateAsync({
         ...formData,

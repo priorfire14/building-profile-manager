@@ -92,6 +92,14 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
     "Solar"
   ];
 
+  const controlTypes = [
+    "Pneumatic",
+    "DDC",
+    "Electric",
+    "Manual",
+    "BMS"
+  ];
+
   const capacityUnits = [
     "GAL",
     "GPM", 
@@ -140,7 +148,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
                 <FormLabel>Fuel Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -203,7 +211,7 @@ const HeatingForm = ({ initialData, onSubmit, isSubmitting }: HeatingFormProps) 
                 <FormLabel>Control Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>

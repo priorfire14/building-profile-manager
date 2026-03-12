@@ -34,7 +34,7 @@ const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
   });
   
   const createZoneControlMutation = useMutation({
-    mutationFn: (newZone: Omit<ZoneControl, 'id' | 'createdAt' | 'updatedAt'>) => {
+    mutationFn: (newZone: any) => {
       return apiRequest("POST", "/api/zone-controls", newZone);
     },
     onSuccess: () => {
@@ -62,7 +62,7 @@ const ZoneControlDetail = ({ buildingId }: ZoneControlDetailProps) => {
     }
   });
   
-  const handleAddZoneControl = async (formData: Omit<ZoneControl, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAddZoneControl = async (formData: any) => {
     try {
       await createZoneControlMutation.mutateAsync({
         ...formData,

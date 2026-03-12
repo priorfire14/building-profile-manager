@@ -139,7 +139,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
                 <FormLabel>Building Type (Optional)</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -249,7 +249,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
               <FormItem>
                 <FormLabel>Operating Hours - Start</FormLabel>
                 <FormControl>
-                  <Input type="time" {...field} />
+                  <Input type="time" {...field} value={field.value ?? ''} />
                 </FormControl>
                 <FormDescription>
                   Start time of typical operating hours.
@@ -267,7 +267,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
               <FormItem>
                 <FormLabel>Operating Hours - End</FormLabel>
                 <FormControl>
-                  <Input type="time" {...field} />
+                  <Input type="time" {...field} value={field.value ?? ''} />
                 </FormControl>
                 <FormDescription>
                   End time of typical operating hours.
@@ -286,7 +286,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
                 <FormLabel>Occupant Density</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -316,7 +316,7 @@ const BuildingForm = ({ initialData, onSubmit, isSubmitting }: BuildingFormProps
                 <FormLabel>Building Status</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>

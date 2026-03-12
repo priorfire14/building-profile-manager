@@ -70,17 +70,11 @@ const EditBuilding = () => {
   const { data: energyUsage, isLoading: isEnergyLoading } = useQuery<EnergyUsage>({
     queryKey: [`/api/buildings/${buildingId}/energy-usage`],
     enabled: buildingId > 0,
-    onError: () => {
-      // Silence 404 errors for energy data
-    }
   });
   
   const { data: maintenance, isLoading: isMaintenanceLoading } = useQuery<Maintenance>({
     queryKey: [`/api/buildings/${buildingId}/maintenance`],
     enabled: buildingId > 0,
-    onError: () => {
-      // Silence 404 errors for maintenance data
-    }
   });
   
   // Update Building Mutation
@@ -306,12 +300,12 @@ const EditBuilding = () => {
   });
   
   // Handle Building Form Submit
-  const handleBuildingSubmit = (data: Omit<Building, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleBuildingSubmit = (data: any) => {
     updateBuildingMutation.mutate(data);
   };
   
   // Handle AHU Form Submit
-  const handleAhuSubmit = (data: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAhuSubmit = (data: any) => {
     createAhuMutation.mutate({
       ...data,
       buildingId
@@ -319,7 +313,7 @@ const EditBuilding = () => {
   };
 
   // Handle Pump Form Submit
-  const handlePumpSubmit = (data: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handlePumpSubmit = (data: any) => {
     createPumpMutation.mutate({
       ...data,
       buildingId
@@ -327,7 +321,7 @@ const EditBuilding = () => {
   };
 
   // Handle Cooling System Form Submit
-  const handleCoolingSubmit = (data: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleCoolingSubmit = (data: any) => {
     createCoolingSystemMutation.mutate({
       ...data,
       buildingId
@@ -335,7 +329,7 @@ const EditBuilding = () => {
   };
 
   // Handle Heating System Form Submit
-  const handleHeatingSubmit = (data: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleHeatingSubmit = (data: any) => {
     createHeatingSystemMutation.mutate({
       ...data,
       buildingId
@@ -343,7 +337,7 @@ const EditBuilding = () => {
   };
 
   // Handle Zone Control Form Submit
-  const handleZoneControlSubmit = (data: Omit<ZoneControl, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleZoneControlSubmit = (data: any) => {
     createZoneControlMutation.mutate({
       ...data,
       buildingId
@@ -351,12 +345,12 @@ const EditBuilding = () => {
   };
   
   // Handle Energy Usage Form Submit
-  const handleEnergySubmit = (data: Omit<EnergyUsage, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleEnergySubmit = (data: any) => {
     upsertEnergyUsageMutation.mutate(data);
   };
   
   // Handle Maintenance Form Submit
-  const handleMaintenanceSubmit = (data: Omit<Maintenance, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleMaintenanceSubmit = (data: any) => {
     upsertMaintenanceMutation.mutate(data);
   };
   

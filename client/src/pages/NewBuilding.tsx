@@ -194,11 +194,11 @@ const NewBuilding = () => {
   });
   
   // Handle form submissions
-  const handleBuildingSubmit = (data: Omit<BuildingType, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleBuildingSubmit = (data: any) => {
     createBuildingMutation.mutate(data);
   };
   
-  const handleAhuSubmit = (data: Omit<AirHandlingUnit, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAhuSubmit = (data: any) => {
     if (buildingId) {
       createAhuMutation.mutate({
         ...data,
@@ -207,7 +207,7 @@ const NewBuilding = () => {
     }
   };
   
-  const handlePumpSubmit = (data: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handlePumpSubmit = (data: any) => {
     if (buildingId) {
       createPumpMutation.mutate({
         ...data,
@@ -216,7 +216,7 @@ const NewBuilding = () => {
     }
   };
   
-  const handleCoolingSubmit = (data: Omit<CoolingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleCoolingSubmit = (data: any) => {
     if (buildingId) {
       createCoolingSystemMutation.mutate({
         ...data,
@@ -225,7 +225,7 @@ const NewBuilding = () => {
     }
   };
   
-  const handleHeatingSubmit = (data: Omit<HeatingSystem, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleHeatingSubmit = (data: any) => {
     if (buildingId) {
       createHeatingSystemMutation.mutate({
         ...data,
@@ -234,7 +234,7 @@ const NewBuilding = () => {
     }
   };
   
-  const handleZoneControlSubmit = (data: Omit<ZoneControl, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleZoneControlSubmit = (data: any) => {
     if (buildingId) {
       createZoneControlMutation.mutate({
         ...data,
@@ -243,7 +243,7 @@ const NewBuilding = () => {
     }
   };
   
-  const handleEnergySubmit = (data: Omit<EnergyUsage, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleEnergySubmit = (data: any) => {
     if (buildingId) {
       createEnergyUsageMutation.mutate({
         ...data,

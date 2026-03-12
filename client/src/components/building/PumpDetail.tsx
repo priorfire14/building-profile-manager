@@ -34,7 +34,7 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
   });
   
   const createPumpMutation = useMutation({
-    mutationFn: (newPump: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+    mutationFn: (newPump: any) => {
       return apiRequest("POST", "/api/pumps", newPump);
     },
     onSuccess: () => {
@@ -62,7 +62,7 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
     }
   });
   
-  const handleAddPump = async (formData: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleAddPump = async (formData: any) => {
     try {
       await createPumpMutation.mutateAsync({
         ...formData,
@@ -73,7 +73,7 @@ const PumpDetail = ({ buildingId }: PumpDetailProps) => {
     }
   };
 
-  const handleEditPump = async (formData: Omit<Pump, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleEditPump = async (formData: any) => {
     if (!editingPump) return;
     try {
       await updatePumpMutation.mutateAsync({

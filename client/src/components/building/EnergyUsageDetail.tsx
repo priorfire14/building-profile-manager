@@ -49,7 +49,7 @@ const EnergyUsageDetail = ({ buildingId }: EnergyUsageDetailProps) => {
     }
   });
   
-  const handleSubmitEnergyUsage = async (formData: Omit<EnergyUsage, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleSubmitEnergyUsage = async (formData: any) => {
     try {
       if (energyUsage) {
         // Update existing energy usage data

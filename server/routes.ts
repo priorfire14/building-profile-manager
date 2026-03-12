@@ -902,12 +902,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <h2 class="section-title">Energy Usage</h2>
         <div class="info-grid">
             <div class="info-item">
-                <div class="info-label">Annual Consumption</div>
-                <div class="info-value">${energyUsage.annualConsumption || 'N/A'}</div>
+                <div class="info-label">Monthly kWh</div>
+                <div class="info-value">${energyUsage.monthlyKwh || 'N/A'}</div>
             </div>
             <div class="info-item">
-                <div class="info-label">Peak Demand</div>
-                <div class="info-value">${energyUsage.peakDemand || 'N/A'}</div>
+                <div class="info-label">Monthly MMBtu</div>
+                <div class="info-value">${energyUsage.monthlyMmbtu || 'N/A'}</div>
             </div>
         </div>
     </div>
@@ -918,12 +918,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         <h2 class="section-title">Maintenance Information</h2>
         <div class="info-grid">
             <div class="info-item">
-                <div class="info-label">Maintenance Schedule</div>
-                <div class="info-value">${maintenance.maintenanceSchedule || 'N/A'}</div>
+                <div class="info-label">Known Issues</div>
+                <div class="info-value">${maintenance.knownIssues || 'N/A'}</div>
             </div>
             <div class="info-item">
-                <div class="info-label">Last Service Date</div>
-                <div class="info-value">${maintenance.lastServiceDate || 'N/A'}</div>
+                <div class="info-label">Retrofits</div>
+                <div class="info-value">${maintenance.retrofits || 'N/A'}</div>
             </div>
         </div>
     </div>

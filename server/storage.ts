@@ -432,6 +432,10 @@ export class MemStorage { // implements IStorage {
       humiditySetpoint: ahu.humiditySetpoint ?? null,
       areasServed: ahu.areasServed ?? null,
       image: ahu.image ?? null,
+      maintenanceNotes: ahu.maintenanceNotes ?? null,
+      operatingSchedule: ahu.operatingSchedule ?? null,
+      maintenanceSchedule: ahu.maintenanceSchedule ?? null,
+      equipmentSchedule: ahu.equipmentSchedule ?? null,
     };
     this.ahus.set(id, newAhu);
     return newAhu;
@@ -481,6 +485,7 @@ export class MemStorage { // implements IStorage {
       controlType: pump.controlType ?? null,
       operatingHours: pump.operatingHours ?? null,
       image: pump.image ?? null,
+      maintenanceNotes: pump.maintenanceNotes ?? null,
     };
     this.pumps.set(id, newPump);
     return newPump;
@@ -528,6 +533,7 @@ export class MemStorage { // implements IStorage {
       operatingHours: coolingSystem.operatingHours ?? null,
       fanControl: coolingSystem.fanControl ?? null,
       image: coolingSystem.image ?? null,
+      maintenanceNotes: coolingSystem.maintenanceNotes ?? null,
     };
     this.coolingSystems.set(id, newCoolingSystem);
     return newCoolingSystem;
@@ -636,6 +642,7 @@ export class MemStorage { // implements IStorage {
       coilType: zoneControl.coilType ?? null,
       controlType: zoneControl.controlType ?? null,
       occupancySensor: zoneControl.occupancySensor ?? null,
+      maintenanceNotes: zoneControl.maintenanceNotes ?? null,
     };
     this.zoneControls.set(id, newZoneControl);
     return newZoneControl;

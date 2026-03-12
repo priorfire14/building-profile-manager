@@ -330,7 +330,7 @@ Respond with valid JSON in this exact format:
       analysisText: analysisResult.analysisText,
       confidence: analysisResult.confidence,
       assignedEquipmentId: assignedEquipmentId || null,
-      assignedEquipmentType: assignedEquipmentType || null,
+      assignedEquipmentType: (assignedEquipmentType || null) as "ahu" | "pump" | "cooling" | "heating" | "zone" | null | undefined,
       reviewStatus: "pending"
     };
   }

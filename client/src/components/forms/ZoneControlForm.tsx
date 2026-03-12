@@ -133,7 +133,7 @@ const ZoneControlForm = ({ initialData, onSubmit, isSubmitting }: ZoneControlFor
                 <FormLabel>Control Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -164,7 +164,7 @@ const ZoneControlForm = ({ initialData, onSubmit, isSubmitting }: ZoneControlFor
               <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                 <FormControl>
                   <Checkbox
-                    checked={field.value}
+                    checked={field.value ?? false}
                     onCheckedChange={field.onChange}
                   />
                 </FormControl>
@@ -186,7 +186,7 @@ const ZoneControlForm = ({ initialData, onSubmit, isSubmitting }: ZoneControlFor
               <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                 <FormControl>
                   <Checkbox
-                    checked={field.value}
+                    checked={field.value ?? false}
                     onCheckedChange={field.onChange}
                   />
                 </FormControl>
@@ -211,7 +211,7 @@ const ZoneControlForm = ({ initialData, onSubmit, isSubmitting }: ZoneControlFor
                 <FormLabel>Reheat Coil Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>

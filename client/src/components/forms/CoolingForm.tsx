@@ -100,7 +100,7 @@ const CoolingForm = ({ initialData, onSubmit, isSubmitting }: CoolingFormProps) 
                 <FormLabel>System Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -178,7 +178,7 @@ const CoolingForm = ({ initialData, onSubmit, isSubmitting }: CoolingFormProps) 
                 <FormLabel>Fan Control</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>

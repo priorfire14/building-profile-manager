@@ -53,8 +53,8 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
         bVal = (b.code || '').toLowerCase();
         break;
       case 'type':
-        aVal = a.type.toLowerCase();
-        bVal = b.type.toLowerCase();
+        aVal = (a.type || '').toLowerCase();
+        bVal = (b.type || '').toLowerCase();
         break;
       case 'squareFootage':
         aVal = a.squareFootage || 0;

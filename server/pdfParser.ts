@@ -410,7 +410,7 @@ export class PDFEquipmentParser {
     // Format appears to be: Item# | Year | Type | Description | Size | Location | Manufacturer | Model | Condition | Year
     const parts = cleanLine.split(/\s{3,}/); // Split on 3+ spaces
     
-    let equipmentId, year, equipmentType, description, size, location, manufacturer, model, condition, capacityUnit;
+    let equipmentId: string | undefined, year: any, equipmentType: string | undefined, description: string | undefined, size: number | undefined, equipmentLocation: string | undefined, manufacturer: string | null | undefined, model: string | undefined, condition: string | undefined, capacityUnit: string | undefined;
     
     // Try to extract from structured columns
     if (parts.length >= 4) {
@@ -471,7 +471,7 @@ export class PDFEquipmentParser {
     return {
       id: equipmentId?.trim() || `EQ-${Date.now()}`,
       year: year,
-      location: (location && typeof location === 'string') ? location.trim() : 'Unknown',
+      location: (equipmentLocation && typeof equipmentLocation === 'string') ? equipmentLocation.trim() : 'Unknown',
       description: (description && typeof description === 'string') ? description.trim() : cleanLine,
       capacity: size,
       capacityUnit: capacityUnit,

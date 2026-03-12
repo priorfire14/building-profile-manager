@@ -252,7 +252,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
                 <FormLabel>Heating Coil Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -279,7 +279,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
                 <FormLabel>Cooling Coil Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -321,7 +321,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
                 <FormLabel>Filter Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -348,7 +348,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
                 <FormLabel>Fan Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -375,7 +375,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
                 <FormLabel>Fan Control</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -402,7 +402,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
                 <FormLabel>System Type</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  defaultValue={field.value ?? undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -496,7 +496,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
               <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                 <FormControl>
                   <Checkbox
-                    checked={field.value}
+                    checked={field.value ?? false}
                     onCheckedChange={field.onChange}
                   />
                 </FormControl>
@@ -518,7 +518,7 @@ const AhuForm = ({ initialData, onSubmit, isSubmitting }: AhuFormProps) => {
               <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                 <FormControl>
                   <Checkbox
-                    checked={field.value}
+                    checked={field.value ?? false}
                     onCheckedChange={field.onChange}
                   />
                 </FormControl>

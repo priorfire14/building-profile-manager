@@ -59,8 +59,8 @@ const BuildingDetail = ({ buildingId }: BuildingDetailProps) => {
   }
 
   // Format dates for display
-  const createdDate = new Date(building.createdAt).toLocaleDateString();
-  const updatedDate = new Date(building.updatedAt).toLocaleDateString();
+  const createdDate = building.createdAt ? new Date(building.createdAt).toLocaleDateString() : 'N/A';
+  const updatedDate = building.updatedAt ? new Date(building.updatedAt).toLocaleDateString() : 'N/A';
 
   return (
     <Card className="mb-8">

@@ -275,7 +275,7 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
       const analysisExists = analyses.find(a => a.id === parseInt(urlAnalysisId));
       if (analysisExists) {
         setSelectedAnalysisId(parseInt(urlAnalysisId));
-        setExpandedAnalyses(prev => new Set([...prev, parseInt(urlAnalysisId)]));
+        setExpandedAnalyses(prev => new Set([...Array.from(prev), parseInt(urlAnalysisId)]));
       }
     }
   }, [analyses, urlAnalysisId]);
@@ -523,7 +523,8 @@ const BMSAnalysisDetail = ({ buildingId }: BMSAnalysisDetailProps) => {
     return 'destructive';
   };
 
-  const formatAnalysisDate = (date: Date) => {
+  const formatAnalysisDate = (date: Date | null | string) => {
+    if (!date) return 'Unknown date';
     const now = new Date();
     const diffMs = now.getTime() - new Date(date).getTime();
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));

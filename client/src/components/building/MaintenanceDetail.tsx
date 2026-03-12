@@ -49,7 +49,7 @@ const MaintenanceDetail = ({ buildingId }: MaintenanceDetailProps) => {
     }
   });
   
-  const handleSubmitMaintenance = async (formData: Omit<Maintenance, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const handleSubmitMaintenance = async (formData: any) => {
     try {
       if (maintenance) {
         // Update existing maintenance data
