@@ -1,5 +1,4 @@
 import { Building2, Zap, ClipboardList } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Building as BuildingType } from "@shared/schema";
 
 interface StatsOverviewProps {
@@ -7,70 +6,86 @@ interface StatsOverviewProps {
 }
 
 const StatsOverview = ({ buildings }: StatsOverviewProps) => {
-  // Calculate statistics
   const totalBuildings = buildings.length;
-  
-  // Calculate energy savings (in a real app, this would be based on actual data)
-  // For demonstration purposes, we're calculating a percentage based on complete buildings
+
   const completedBuildings = buildings.filter(building => building.status === "Complete").length;
-  const energySavingsPercentage = totalBuildings > 0 
-    ? Math.round((completedBuildings / totalBuildings) * 30) // Assume up to 30% savings when all buildings are complete
+  const energySavingsPercentage = totalBuildings > 0
+    ? Math.round((completedBuildings / totalBuildings) * 30)
     : 0;
-  
-  // Get date of last updated building
-  const lastReportDate = buildings.length > 0 
-    ? new Date(Math.max(...buildings.filter(b => b.updatedAt).map(b => 
+
+  const lastReportDate = buildings.length > 0
+    ? new Date(Math.max(...buildings.filter(b => b.updatedAt).map(b =>
         new Date(b.updatedAt as Date).getTime()
       ) || [Date.now()]))
     : new Date();
-  
+
   const formattedDate = lastReportDate.toLocaleDateString('en-US', {
     year: 'numeric',
-    month: 'long',
+    month: 'short',
     day: 'numeric'
   });
 
+  const stats = [
+    {
+      label: "Total Buildings",
+      value: totalBuildings,
+      suffix: "",
+      icon: Building2,
+      description: "Profiled facilities",
+    },
+    {
+      label: "Est. Energy Savings",
+      value: `${energySavingsPercentage}%`,
+      suffix: "",
+      icon: Zap,
+      description: "Across completed profiles",
+      highlight: true,
+    },
+    {
+      label: "Last Updated",
+      value: formattedDate,
+      suffix: "",
+      icon: ClipboardList,
+      description: "Most recent activity",
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center">
-            <div className="rounded-full bg-primary-100 p-3">
-              <Building2 className="h-6 w-6 text-primary-500" />
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+      {stats.map((stat, i) => {
+        const Icon = stat.icon;
+        const isHighlight = stat.highlight;
+        return (
+          <div
+            key={i}
+            className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex items-start gap-4 hover:shadow-md transition-shadow"
+          >
+            <div
+              className="rounded-lg p-3 flex-shrink-0"
+              style={{
+                backgroundColor: isHighlight ? "#C5E64D" : "#EBF5B0",
+              }}
+            >
+              <Icon
+                className="h-5 w-5"
+                style={{ color: "#1D2F53" }}
+              />
             </div>
-            <div className="ml-4">
-              <h3 className="text-lg font-medium text-neutral-900">Total Buildings</h3>
-              <p className="mt-1 text-3xl font-semibold text-primary-500">{totalBuildings}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center">
-            <div className="rounded-full bg-secondary-100 p-3">
-              <Zap className="h-6 w-6 text-secondary-500" />
-            </div>
-            <div className="ml-4">
-              <h3 className="text-lg font-medium text-neutral-900">Energy Savings</h3>
-              <p className="mt-1 text-3xl font-semibold text-secondary-500">{energySavingsPercentage}%</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center">
-            <div className="rounded-full bg-amber-100 p-3">
-              <ClipboardList className="h-6 w-6 text-amber-500" />
-            </div>
-            <div className="ml-4">
-              <h3 className="text-lg font-medium text-neutral-900">Last Report</h3>
-              <p className="mt-1 text-xl font-semibold text-neutral-800">{formattedDate}</p>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">
+                {stat.label}
+              </p>
+              <p
+                className="text-2xl font-bold leading-tight"
+                style={{ color: "#1D2F53" }}
+              >
+                {stat.value}{stat.suffix}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">{stat.description}</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        );
+      })}
     </div>
   );
 };

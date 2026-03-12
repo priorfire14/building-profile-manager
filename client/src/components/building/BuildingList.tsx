@@ -81,13 +81,15 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
   const getStatusBadgeClass = (status: string) => {
     switch (status.toLowerCase()) {
       case 'complete':
-        return 'bg-green-100 text-green-800';
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      case 'active':
+        return 'bg-blue-50 text-blue-700 border border-blue-200';
       case 'in progress':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-50 text-yellow-700 border border-yellow-200';
       case 'incomplete':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-50 text-red-700 border border-red-200';
       default:
-        return 'bg-neutral-100 text-neutral-800';
+        return 'bg-gray-50 text-gray-600 border border-gray-200';
     }
   };
   
@@ -130,15 +132,20 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
   };
 
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="border-b border-neutral-200 bg-neutral-50">
-        <CardTitle>Building Profiles</CardTitle>
-        <CardDescription>Select a building to view or edit details</CardDescription>
+    <Card className="shadow-sm rounded-xl border border-gray-200 overflow-hidden">
+      <CardHeader className="border-b border-gray-100 bg-white px-6 py-4">
+        <div className="flex items-center gap-2">
+          <div className="h-1 w-5 rounded-full" style={{ backgroundColor: "#C5E64D" }} />
+          <CardTitle className="text-base font-semibold" style={{ color: "#1D2F53" }}>Building Profiles</CardTitle>
+        </div>
+        <CardDescription className="text-xs text-gray-400 mt-1">
+          Select a building to view or edit details
+        </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader className="bg-neutral-50">
+            <TableHeader className="bg-gray-50 border-b border-gray-100">
               <TableRow>
                 <TableHead>
                   <Button 
@@ -202,9 +209,9 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
                 </TableRow>
               ) : (
                 paginatedBuildings.map((building) => (
-                  <TableRow 
-                    key={building.id} 
-                    className="hover:bg-neutral-50 cursor-pointer"
+                  <TableRow
+                    key={building.id}
+                    className="hover:bg-blue-50/30 cursor-pointer border-b border-gray-50 transition-colors"
                     onClick={() => handleView(building.id)}
                   >
                     <TableCell>
@@ -241,32 +248,33 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex space-x-2" onClick={(e) => e.stopPropagation()}>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-primary-500 hover:text-primary-700"
+                      <div className="flex space-x-1" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs font-medium hover:bg-blue-50"
+                          style={{ color: "#1D2F53" }}
                           onClick={() => handleView(building.id)}
                         >
-                          <Eye className="h-4 w-4 mr-1" />
+                          <Eye className="h-3.5 w-3.5 mr-1" />
                           View
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-secondary-500 hover:text-secondary-700"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs font-medium text-gray-500 hover:bg-gray-100"
                           onClick={() => handleEdit(building.id)}
                         >
-                          <Edit className="h-4 w-4 mr-1" />
+                          <Edit className="h-3.5 w-3.5 mr-1" />
                           Edit
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-amber-500 hover:text-amber-700"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs font-medium text-gray-400 hover:bg-gray-100"
                           onClick={() => handleExport(building.id)}
                         >
-                          <FileText className="h-4 w-4 mr-1" />
+                          <FileText className="h-3.5 w-3.5 mr-1" />
                           Export
                         </Button>
                       </div>
@@ -279,7 +287,7 @@ const BuildingList = ({ buildings }: BuildingListProps) => {
         </div>
         
         {totalPages > 1 && (
-          <div className="bg-neutral-50 px-4 py-3 border-t border-neutral-200 sm:px-6 flex items-center justify-between">
+          <div className="bg-gray-50 px-6 py-3 border-t border-gray-100 flex items-center justify-between">
             <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm text-neutral-700">

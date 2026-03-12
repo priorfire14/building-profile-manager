@@ -123,6 +123,19 @@ Changelog:
 - August 20, 2025: Enhanced Excel import functionality with ExcelJS library, automatic equipment classification, and improved error handling  
 - June 24, 2025: Initial setup
 
+## Brand & Design System
+
+The application uses **Firefli Company** branding throughout:
+- **Primary navy**: `#1D2F53` — used for headings, nav background, primary buttons
+- **Accent lime**: `#C5E64D` — used for highlights, icon backgrounds, header accent stripe
+- **Typography**: Inter (Google Fonts), clean and wide-spaced
+- **Design pattern**: Clean white cards with subtle gray borders, rounded-xl corners, minimal shadows
+- **CSS variables**: Updated in `client/src/index.css` to map shadcn tokens to Firefli palette
+- **Logo**: `@assets/Firefli_Logo_1773326116884.png` — used in Header and Footer
+- **Favicon**: Custom SVG — dark navy circle with lime-green core
+- **Page title**: "Building Profile Manager — Firefli Company"
+- **Footer tagline**: "Independent · Vendor-Neutral · Outcome-Focused"
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

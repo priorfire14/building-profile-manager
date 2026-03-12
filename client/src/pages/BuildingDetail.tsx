@@ -172,32 +172,42 @@ const BuildingDetail = () => {
   const getStatusBadgeClass = (status: string) => {
     switch (status.toLowerCase()) {
       case 'complete':
-        return 'bg-green-100 text-green-800';
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      case 'active':
+        return 'bg-blue-50 text-blue-700 border border-blue-200';
       case 'in progress':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-50 text-yellow-700 border border-yellow-200';
       case 'incomplete':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-50 text-red-700 border border-red-200';
       default:
-        return 'bg-neutral-100 text-neutral-800';
+        return 'bg-gray-50 text-gray-600 border border-gray-200';
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center mb-6">
-        <Button 
-          variant="ghost" 
-          className="mr-4 text-primary-500 hover:text-primary-700"
+      <div className="flex items-center mb-6 gap-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-gray-500 hover:text-gray-900 hover:bg-gray-100"
           onClick={() => setLocation("/")}
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4 mr-1" />
+          Back
         </Button>
-        <h2 className="text-2xl font-bold text-neutral-900">{building.name}</h2>
-        {building.status && (
-          <Badge className={`ml-4 ${getStatusBadgeClass(building.status)}`}>
-            {building.status}
-          </Badge>
-        )}
+        <div className="h-4 w-px bg-gray-200" />
+        <div className="flex items-center gap-3">
+          <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: "#C5E64D", letterSpacing: "0.14em" }}>
+            BUILDING
+          </p>
+          <h1 className="text-xl font-bold" style={{ color: "#1D2F53" }}>{building.name}</h1>
+          {building.status && (
+            <Badge className={`text-xs ${getStatusBadgeClass(building.status)}`}>
+              {building.status}
+            </Badge>
+          )}
+        </div>
       </div>
 
       {/* Building Summary */}
@@ -244,8 +254,9 @@ const BuildingDetail = () => {
               </div>
             </div>
             <div className="mt-6 flex flex-wrap gap-4">
-              <Button 
-                className="bg-primary-500 hover:bg-primary-600"
+              <Button
+                className="text-white hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: "#1D2F53" }}
                 onClick={handleEdit}
               >
                 <Edit className="h-4 w-4 mr-2" />
