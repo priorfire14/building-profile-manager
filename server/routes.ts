@@ -123,9 +123,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (isNaN(buildingId)) {
       return res.status(400).json({ message: "Invalid building ID" });
     }
-    
-    const ahus = await storage.getAhusByBuildingId(buildingId);
-    res.json(ahus);
+    try {
+      const ahus = await storage.getAhusByBuildingId(buildingId);
+      res.json(ahus);
+    } catch (error) {
+      console.error('Error fetching AHUs:', error);
+      res.status(500).json({ message: "Failed to fetch AHUs" });
+    }
   });
 
   app.get("/api/ahus/:id", async (req: Request, res: Response) => {
