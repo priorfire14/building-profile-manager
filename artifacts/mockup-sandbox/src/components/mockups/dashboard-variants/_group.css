@@ -1,0 +1,30 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 218 48% 18%;
+  --muted: 80 30% 96%;
+  --muted-foreground: 218 20% 50%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 218 48% 18%;
+  --card: 0 0% 100%;
+  --card-foreground: 218 48% 18%;
+  --border: 218 20% 88%;
+  --input: 218 20% 88%;
+  --primary: 218 48% 22%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 78 70% 93%;
+  --secondary-foreground: 218 48% 22%;
+  --accent: 78 72% 57%;
+  --accent-foreground: 218 48% 15%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 78 72% 57%;
+  --radius: 0.5rem;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #F7F8FA;
+  -webkit-font-smoothing: antialiased;
+}
